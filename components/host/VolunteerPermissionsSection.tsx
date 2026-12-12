@@ -1,0 +1,92 @@
+const PAID_ROLES = [
+  {
+    role: "Attendance",
+    detail: "Scan attendee QR passes and verify check-ins at assigned gates.",
+  },
+  {
+    role: "Analytics",
+    detail: "Monitor live check-in counts, ticket breakdown, and checkpoint flow.",
+  },
+  {
+    role: "Ticket Management",
+    detail: "Manage ticket tiers, availability, and coupon code redemptions.",
+  },
+  {
+    role: "Event Management (Full Access)",
+    detail: "Co-manage event settings, venue capacity, certificates, and team roles.",
+  },
+];
+
+export default function VolunteerPermissionsSection() {
+  return (
+    <section className="border-t border-white/8 bg-[#09090B] py-20 sm:py-28">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="max-w-3xl">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C4F05A] sm:text-xs">
+            Volunteer Access Control
+          </p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#F5F5F0] sm:text-5xl">
+            Give every volunteer{" "}
+            <span className="text-[#92918F]">exact permissions.</span>
+          </h2>
+          <p className="mt-4 text-base leading-relaxed text-[#92918F] sm:text-lg">
+            Assign scoped access to your on-ground crew instead of sharing a
+            single organizer login.
+          </p>
+        </div>
+
+        <div className="mt-14 grid grid-cols-1 gap-12 border-t border-white/8 pt-12 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-widest text-[#92918F]">
+              Free Events
+            </p>
+            <h3 className="mt-3 text-2xl font-semibold text-[#F5F5F0] sm:text-3xl">
+              Attendance-only volunteer access
+            </h3>
+            <p className="mt-3 text-sm leading-relaxed text-[#92918F] sm:text-base">
+              Add gate volunteers strictly for check-in duties while keeping
+              event settings and attendee data locked to you.
+            </p>
+
+            <div className="mt-8 border-t border-white/8 pt-5">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="font-medium text-[#F5F5F0]">Attendance</p>
+                  <p className="mt-1 text-sm text-[#92918F]">
+                    Check in registered attendees at the venue without exposing
+                    editing controls.
+                  </p>
+                </div>
+                <span className="shrink-0 font-mono text-xs text-[#C4F05A]">
+                  INCLUDED
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-white/8 pt-10 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-16">
+            <p className="font-mono text-xs uppercase tracking-widest text-[#C4F05A]">
+              Paid Events
+            </p>
+            <h3 className="mt-3 text-2xl font-semibold text-[#F5F5F0] sm:text-3xl">
+              Four granular permission levels
+            </h3>
+            <p className="mt-3 text-sm leading-relaxed text-[#92918F] sm:text-base">
+              Delegate operations cleanly across core leads, registration desks,
+              and gate volunteers.
+            </p>
+
+            <div className="mt-8 divide-y divide-white/8 border-t border-white/8">
+              {PAID_ROLES.map((item) => (
+                <div key={item.role} className="py-4">
+                  <p className="font-medium text-[#F5F5F0]">{item.role}</p>
+                  <p className="mt-1 text-sm text-[#92918F]">{item.detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
