@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
-const ATTENDEE_LINKS = [
+const FOOTER_LINKS = [
   { label: "Browse Events", href: "/events" },
-  { label: "My Attendance", href: "/my-events" },
+  { label: "My Events", href: "/my-events" },
   { label: "Certificates", href: "/certificates" },
+  { label: "About", href: "/about" },
 ];
 
 export default function Footer() {
@@ -28,7 +29,7 @@ export default function Footer() {
 
           <div className="flex flex-col gap-8 sm:flex-row sm:items-center sm:gap-12">
             <nav className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:gap-8">
-              {ATTENDEE_LINKS.map((item) => (
+              {FOOTER_LINKS.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -51,7 +52,9 @@ export default function Footer() {
 
         <div className="mt-12 flex flex-col justify-between gap-4 border-t border-white/8 pt-6 text-xs text-[#92918F] sm:flex-row sm:items-center">
           <p className="font-mono">© 2026 Cuebase. All rights reserved.</p>
-          <p className="font-mono text-[#92918F]/80">Built for attendees &amp; live event check-ins</p>
+          <p className="font-mono text-[#92918F]/80">
+            Built for attendees &amp; live event check-ins
+          </p>
         </div>
       </div>
     </footer>

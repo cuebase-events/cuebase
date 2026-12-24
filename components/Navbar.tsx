@@ -1,25 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
-import { useSession, signIn, signOut } from "next-auth/react";
-import { Menu, X, ArrowUpRight, LogOut, Ticket, Award } from "lucide-react";
+import {
+  Menu,
+  X,
+  ArrowUpRight,
+  LogOut,
+  Ticket,
+  Award,
+  LayoutDashboard,
+} from "lucide-react";
+import { useAuth } from "@/components/Providers";
 
 const NAV_LINKS = [
   { label: "Browse Events", href: "/events" },
-  { label: "My Attendance", href: "/my-events" },
+  { label: "Groups", href: "/groups" },
+  { label: "My Events", href: "/my-events" },
   { label: "Certificates", href: "/certificates" },
+  { label: "About", href: "/about" },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { data: session, status } = useSession();
+  const router = useRouter();
+  const { user, loading, signOut } = useAuth();
 
+  const [mounted, setMounted] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);
@@ -43,9 +59,8 @@ export default function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const user = session?.user;
   const initials =
-    user?.name
+    user?.displayName
       ?.split(" ")
       .map((n) => n[0])
       .slice(0, 2)
@@ -53,6 +68,12 @@ export default function Navbar() {
       .toUpperCase() ||
     user?.email?.[0]?.toUpperCase() ||
     "U";
+
+  const handleSignOut = async () => {
+    await signOut();
+    setProfileOpen(false);
+    router.push("/");
+  };
 
   return (
     <header
@@ -63,7 +84,7 @@ export default function Navbar() {
       }`}
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-12">
+        <div className="flex items-center gap-10">
           <Link
             href="/"
             className="group flex items-center gap-2.5 text-lg font-semibold tracking-tight text-[#F5F5F0]"
@@ -72,7 +93,7 @@ export default function Navbar() {
             <span>Cuebase</span>
           </Link>
 
-          <nav className="hidden items-center gap-8 md:flex">
+          <nav className="hidden items-center gap-7 md:flex">
             {NAV_LINKS.map((item) => {
               const isActive =
                 pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -88,7 +109,7 @@ export default function Navbar() {
                 >
                   {item.label}
                   {isActive && (
-                    <span className="absolute inset-x-0 -bottom-1 h-0..5 bg-[#C4F05A]" />
+                    <span className="absolute inset-x-0 -bottom-1 h-0.5 bg-[#C4F05A]" />
                   )}
                 </Link>
               );
@@ -97,7 +118,7 @@ export default function Navbar() {
         </div>
 
         <div className="hidden items-center gap-5 md:flex">
-          {status === "loading" ? (
+          {!mounted || loading ? (
             <div className="h-9 w-24 animate-pulse rounded-full bg-white/6" />
           ) : user ? (
             <div className="relative" ref={dropdownRef}>
@@ -108,10 +129,10 @@ export default function Navbar() {
                 aria-label="Account menu"
                 className="flex items-center gap-2.5 rounded-full border border-white/10 bg-[#121116] py-1 pr-3.5 pl-1.5 text-sm text-[#F5F5F0] transition-colors hover:border-[#C4F05A]/40"
               >
-                {user.image ? (
+                {user.photoURL ? (
                   <img
-                    src={user.image}
-                    alt={user.name || "User avatar"}
+                    src={user.photoURL}
+                    alt={user.displayName || "User avatar"}
                     className="h-7 w-7 rounded-full object-cover"
                   />
                 ) : (
@@ -120,15 +141,15 @@ export default function Navbar() {
                   </span>
                 )}
                 <span className="max-w-30 truncate text-xs font-medium">
-                  {user.name?.split(" ")[0] || "Account"}
+                  {user.displayName?.split(" ")[0] || user.email?.split("@")[0] || "Account"}
                 </span>
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 mt-2.5 w-56 border border-white/10 bg-[#121116] py-2 shadow-2xl">
+                <div className="absolute right-0 mt-2.5 w-56 border border-white/10 bg-[#121116] py-2">
                   <div className="border-b border-white/8 px-4 py-2.5">
                     <p className="truncate text-sm font-medium text-[#F5F5F0]">
-                      {user.name || "Attendee"}
+                      {user.displayName || "Member"}
                     </p>
                     {user.email && (
                       <p className="truncate font-mono text-[11px] text-[#92918F]">
@@ -143,7 +164,7 @@ export default function Navbar() {
                       className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#F5F5F0] transition-colors hover:bg-white/4 hover:text-[#C4F05A]"
                     >
                       <Ticket className="h-4 w-4 text-[#92918F]" />
-                      <span>My Attendance</span>
+                      <span>My Events</span>
                     </Link>
                     <Link
                       href="/certificates"
@@ -152,12 +173,19 @@ export default function Navbar() {
                       <Award className="h-4 w-4 text-[#92918F]" />
                       <span>Certificates</span>
                     </Link>
+                    <Link
+                      href="/dashboard"
+                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#F5F5F0] transition-colors hover:bg-white/4 hover:text-[#C4F05A]"
+                    >
+                      <LayoutDashboard className="h-4 w-4 text-[#92918F]" />
+                      <span>Dashboard</span>
+                    </Link>
                   </div>
 
                   <div className="border-t border-white/8 pt-1">
                     <button
                       type="button"
-                      onClick={() => signOut({ callbackUrl: "/" })}
+                      onClick={handleSignOut}
                       className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-[#92918F] transition-colors hover:bg-white/4 hover:text-[#F5F5F0]"
                     >
                       <LogOut className="h-4 w-4" />
@@ -168,17 +196,16 @@ export default function Navbar() {
               )}
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => signIn()}
+            <Link
+              href="/login"
               className="text-sm font-medium text-[#92918F] transition-colors hover:text-[#F5F5F0]"
             >
               Sign in
-            </button>
+            </Link>
           )}
 
           <Link
-            href="/host"
+            href={user ? "/dashboard" : "/host"}
             className="group inline-flex items-center gap-1.5 rounded-full bg-[#C4F05A] px-5 py-2.5 text-sm font-semibold text-black transition-all hover:bg-[#A5D94B] hover:text-black"
           >
             <span>Host Event</span>
@@ -187,12 +214,12 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-3 md:hidden">
-          {status === "authenticated" && user && (
-            <Link href="/my-events" aria-label="My Attendance">
-              {user.image ? (
+          {mounted && !loading && user && (
+            <Link href="/my-events" aria-label="My Events">
+              {user.photoURL ? (
                 <img
-                  src={user.image}
-                  alt={user.name || "User avatar"}
+                  src={user.photoURL}
+                  alt={user.displayName || "User avatar"}
                   className="h-8 w-8 rounded-full border border-white/[0.14] object-cover"
                 />
               ) : (
@@ -219,10 +246,10 @@ export default function Navbar() {
         <div className="border-t border-white/8 bg-[#09090B] px-4 pt-6 pb-8 md:hidden">
           {user && (
             <div className="mb-6 flex items-center gap-3 border-b border-white/8 pb-5">
-              {user.image ? (
+              {user.photoURL ? (
                 <img
-                  src={user.image}
-                  alt={user.name || "User avatar"}
+                  src={user.photoURL}
+                  alt={user.displayName || "User avatar"}
                   className="h-10 w-10 rounded-full object-cover"
                 />
               ) : (
@@ -232,7 +259,7 @@ export default function Navbar() {
               )}
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-[#F5F5F0]">
-                  {user.name || "Attendee"}
+                  {user.displayName || "Member"}
                 </p>
                 {user.email && (
                   <p className="truncate font-mono text-xs text-[#92918F]">
@@ -261,33 +288,44 @@ export default function Navbar() {
                 </Link>
               );
             })}
+            {user && (
+              <Link
+                href="/dashboard"
+                className={`text-lg font-medium transition-colors ${
+                  pathname.startsWith("/dashboard")
+                    ? "text-[#C4F05A]"
+                    : "text-[#F5F5F0] hover:text-[#C4F05A]"
+                }`}
+              >
+                Dashboard
+              </Link>
+            )}
           </nav>
 
           <div className="mt-8 flex flex-col gap-3 border-t border-white/8 pt-6">
             <Link
-              href="/host"
+              href={user ? "/dashboard" : "/host"}
               className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#C4F05A] text-sm font-semibold text-black transition-colors hover:bg-[#A5D94B] hover:text-black"
             >
               <span>Host Event</span>
               <ArrowUpRight className="h-4 w-4 text-black" />
             </Link>
 
-            {status === "loading" ? null : user ? (
+            {!mounted || loading ? null : user ? (
               <button
                 type="button"
-                onClick={() => signOut({ callbackUrl: "/" })}
+                onClick={handleSignOut}
                 className="py-2.5 text-center text-sm font-medium text-[#92918F] transition-colors hover:text-[#F5F5F0]"
               >
                 Sign out
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => signIn()}
+              <Link
+                href="/login"
                 className="py-2.5 text-center text-sm font-medium text-[#92918F] transition-colors hover:text-[#F5F5F0]"
               >
                 Sign in
-              </button>
+              </Link>
             )}
           </div>
         </div>

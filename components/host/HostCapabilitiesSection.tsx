@@ -1,11 +1,11 @@
 const CAPABILITIES = [
   {
     number: "01",
-    title: "Venue & Capacity Management",
+    title: "Reusable Venues, Rooms, Speakers & Sessions",
     tag: "Included in all events",
     accent: "text-[#C4F05A]",
     description:
-      "Configure venue details, set hard registration caps, and automatically close entries when seats fill up-preventing overbooking before event day.",
+      "Maintain your organizer venue and speaker libraries, build chronological multi-track session schedules, and enforce hard capacity limits automatically.",
   },
   {
     number: "02",
@@ -17,19 +17,34 @@ const CAPABILITIES = [
   },
   {
     number: "03",
-    title: "Multiple Checkpoints & Offline QR Scanning",
-    tag: "Paid events or ₹299 add-on",
+    title: "Multiple Live Checkpoints & QR Check-In",
+    tag: "Paid events or ₹299 pack",
     accent: "text-[#9878FF]",
     description:
-      "Scan attendee QR passes across entry gates, workshop rooms, or meal counters - even when venue Wi-Fi drops, syncing automatically once back online.",
+      "Scan attendee QR passes live across entry gates, workshop rooms, or meal counters with instant duplicate-scan protection.",
   },
   {
     number: "04",
     title: "Real-Time Registration & Check-In Analytics",
-    tag: "Paid events or ₹299 add-on",
+    tag: "Paid events or ₹299 pack",
     accent: "text-[#9878FF]",
     description:
       "Track ticket sales, coupon redemptions, checkpoint footfall, and live check-in rates in real time while your event is underway.",
+  },
+];
+
+const UPCOMING_FEATURES = [
+  {
+    title: "Offline QR Scanning",
+    detail: "Zero-Wi-Fi local sync queue for low-connectivity venues.",
+  },
+  {
+    title: "Automated Certificate Templates",
+    detail: "Visual template builder with scheduled post-event issuance.",
+  },
+  {
+    title: "WhatsApp & Email Broadcasts",
+    detail: "Direct schedule alerts and reminders to registered attendees.",
   },
 ];
 
@@ -73,6 +88,27 @@ export default function HostCapabilitiesSection() {
               </p>
             </div>
           ))}
+        </div>
+
+        <div className="mt-14 border-t border-white/8 pt-10">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#9878FF]">
+            On the Roadmap
+          </p>
+          <div className="mt-6 grid grid-cols-1 divide-y divide-white/8 border-y border-white/8 md:grid-cols-3 md:divide-x md:divide-y-0">
+            {UPCOMING_FEATURES.map((feat) => (
+              <div key={feat.title} className="py-6 md:px-6 md:first:pl-0 md:last:pr-0">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-medium text-[#F5F5F0]">
+                    {feat.title}
+                  </h3>
+                  <span className="font-mono text-[11px] uppercase tracking-widest text-[#9878FF]">
+                    UPCOMING
+                  </span>
+                </div>
+                <p className="mt-2 text-sm text-[#92918F]">{feat.detail}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

@@ -7,33 +7,49 @@ export async function getCachedUpcomingEvents(): Promise<PublicEvent[]> {
   cacheTag("upcoming-events"); // Revalidate on-demand via revalidateTag("upcoming-events") when an organizer publishes an event
 
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-    if (!baseUrl) return [];
+    const baseUrl =
+      process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
     const res = await fetch(`${baseUrl}/events?status=upcoming&limit=6`);
     if (!res.ok) return [];
 
     const data = await res.json();
 
-    return (data.events ?? data).map((item: any) => ({
-      id: String(item.id),
-      slug: item.slug,
-      title: item.title,
-      dateLabel: new Date(item.start_date)
+    return (data.events ?? data).map((item: any) => {
+      const startLabel = new Date(item.start_date)
         .toLocaleDateString("en-IN", {
           day: "2-digit",
           month: "short",
           year: "numeric",
         })
-        .toUpperCase(),
-      timeLabel: item.start_time,
-      venue: item.venue_name,
-      city: item.city,
-      category: item.category,
-      isFree: item.is_free,
-      startingPriceInr: item.min_price_inr,
-      spotsRemaining: item.spots_remaining,
-    }));
+        .toUpperCase();
+      const endLabel =
+        item.end_date && item.end_date !== item.start_date
+          ? new Date(item.end_date)
+              .toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })
+              .toUpperCase()
+          : null;
+
+      return {
+        id: String(item.id),
+        slug: item.slug,
+        title: item.title,
+        dateLabel: endLabel ? `${startLabel} → ${endLabel}` : startLabel,
+        timeLabel: item.start_time,
+        venue: item.venue_name,
+        city: item.city,
+        category: item.category,
+        isFree: item.is_free,
+        startingPriceInr: item.min_price_inr,
+        spotsRemaining: item.spots_remaining,
+        thumbnailPreset: item.thumbnail_preset,
+        thumbnailUrl: item.thumbnail_url,
+      };
+    });
   } catch {
     return [];
   }

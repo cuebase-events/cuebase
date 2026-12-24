@@ -1,27 +1,90 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, MapPin, Calendar } from "lucide-react";
+import EventThumbnail from "@/components/EventThumbnail";
+import { apiFetch, type EventPublicItem } from "@/lib/api";
 
 export interface PublicEvent {
   id: string;
   slug: string;
   title: string;
-  dateLabel: string; // e.g., "24 JAN 2027"
-  timeLabel?: string; // e.g., "10:00 AM IST"
+  dateLabel: string;
+  timeLabel?: string;
   venue: string;
   city: string;
   category: string;
   isFree: boolean;
   startingPriceInr?: number;
   spotsRemaining?: number;
+  thumbnailPreset?: string | null;
+  thumbnailUrl?: string | null;
 }
 
 interface UpcomingEventsSectionProps {
   events?: PublicEvent[];
 }
 
+function mapApiEvent(item: EventPublicItem): PublicEvent {
+  const startLabel = new Date(item.start_date)
+    .toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })
+    .toUpperCase();
+  const endLabel =
+    item.end_date && item.end_date !== item.start_date
+      ? new Date(item.end_date)
+          .toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          })
+          .toUpperCase()
+      : null;
+
+  return {
+    id: String(item.id),
+    slug: item.slug,
+    title: item.title,
+    dateLabel: endLabel ? `${startLabel} → ${endLabel}` : startLabel,
+    timeLabel: item.start_time,
+    venue: item.venue_name,
+    city: item.city,
+    category: item.category,
+    isFree: item.is_free,
+    startingPriceInr: item.min_price_inr ?? undefined,
+    spotsRemaining: item.spots_remaining,
+    thumbnailPreset: item.thumbnail_preset,
+    thumbnailUrl: item.thumbnail_url,
+  };
+}
+
 export default function UpcomingEventsSection({
-  events = [],
+  events: initialEvents = [],
 }: UpcomingEventsSectionProps) {
+  const [events, setEvents] = useState<PublicEvent[]>(initialEvents);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<EventPublicItem[]>("/events?status=upcoming&limit=6", {
+      requireAuth: false,
+    })
+      .then((data) => {
+        if (active && Array.isArray(data)) {
+          setEvents(data.map(mapApiEvent));
+        }
+      })
+      .catch(() => {
+        // keep initialEvents if backend is unreachable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <section className="border-t border-white/8 bg-[#09090B] py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -52,16 +115,23 @@ export default function UpcomingEventsSection({
                 href={`/events/${event.slug}`}
                 className="group flex flex-col justify-between gap-5 py-6 transition-colors hover:bg-white/2 sm:py-7 lg:flex-row lg:items-center lg:gap-8 lg:px-4"
               >
-                <div className="flex items-center gap-4 lg:w-56 lg:shrink-0 lg:flex-col lg:items-start lg:gap-1.5">
-                  <span className="font-mono text-xs font-medium tracking-wider text-[#C4F05A] sm:text-sm">
-                    {event.dateLabel}
-                  </span>
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
-                    {event.category}
-                  </span>
+                <div className="flex items-center gap-4 lg:w-64 lg:shrink-0">
+                  <EventThumbnail
+                    preset={event.thumbnailPreset}
+                    imageUrl={event.thumbnailUrl}
+                    title={event.title}
+                    className="h-14 w-14 shrink-0"
+                  />
+                  <div className="flex flex-col gap-1">
+                    <span className="font-mono text-xs font-medium tracking-wider text-[#C4F05A] sm:text-sm">
+                      {event.dateLabel}
+                    </span>
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+                      {event.category}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Title & Venue */}
                 <div className="min-w-0 flex-1">
                   <h3 className="text-xl font-semibold tracking-tight text-[#F5F5F0] transition-colors group-hover:text-[#C4F05A] sm:text-2xl">
                     {event.title}
@@ -69,7 +139,8 @@ export default function UpcomingEventsSection({
                   <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[#92918F] sm:text-sm">
                     <span className="inline-flex items-center gap-1.5">
                       <MapPin className="h-3.5 w-3.5 shrink-0 text-[#92918F]" />
-                      {event.venue}, {event.city}
+                      {event.venue}
+                      {event.city ? `, ${event.city}` : ""}
                     </span>
                     {event.timeLabel && (
                       <span className="inline-flex items-center gap-1.5 font-mono text-xs">
@@ -120,7 +191,7 @@ export default function UpcomingEventsSection({
               href="/events"
               className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#C4F05A] px-6 text-sm font-semibold text-black transition-colors hover:bg-[#A5D94B] hover:text-black"
             >
-              Explore Archive
+              Browse Directory
             </Link>
           </div>
         )}

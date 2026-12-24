@@ -3,25 +3,25 @@ import { ArrowRight, Check } from "lucide-react";
 
 const FREE_FEATURES = [
   "Up to 250 attendee registrations per event",
-  "Venue & capacity management",
-  "Attendance tracking & certificate issuance",
+  "Reusable Venues, Sessions & Speakers management",
+  "Live online QR attendance tracking & certificates",
   "Attendance-only volunteer access",
 ];
 
 const ADDON_FEATURES = [
-  "Unlimited attendee registrations",
-  "Offline QR attendance scanning",
   "Real-time event & check-in analytics",
+  "Multiple live check-in checkpoints",
+  "Works with up to 250-cap free events",
   "One-time fee for a single free event",
 ];
 
 const PAID_FEATURES = [
-  "Everything in the Free Events and Add-On plans",
-  "Includes the 2% payment gateway charge—zero hidden cuts",
+  "Everything in Free Events and Extension Pack",
+  "Includes the 2% Razorpay payment gateway charge—zero hidden cuts",
   "Multi-tier tickets & custom coupon codes",
-  "Multiple attendance checkpoints & offline QR scanning",
+  "Multiple live attendance checkpoints",
   "Full real-time sales & check-in analytics",
-  "All 4 volunteer permission levels (Attendance, Analytics, Tickets, Full Access)",
+  "All 4 volunteer permission levels (Attendance, Analytics, Tickets, Event Mgmt)",
 ];
 
 export default function HostPricingSection() {
@@ -42,7 +42,6 @@ export default function HostPricingSection() {
         </div>
 
         <div className="mt-14 grid grid-cols-1 divide-y divide-white/8 border-y border-white/8 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
-
           <div className="flex flex-col justify-between py-10 lg:pr-10">
             <div>
               <p className="font-mono text-xs uppercase tracking-widest text-[#92918F]">
@@ -84,7 +83,7 @@ export default function HostPricingSection() {
           <div className="flex flex-col justify-between py-10 lg:px-10">
             <div>
               <p className="font-mono text-xs uppercase tracking-widest text-[#9878FF]">
-                Free Event Add-On
+                Free Event Extension Pack
               </p>
               <div className="mt-4 flex items-baseline gap-2">
                 <span className="text-4xl font-semibold tracking-tight text-[#F5F5F0] sm:text-5xl">
@@ -95,8 +94,8 @@ export default function HostPricingSection() {
                 </span>
               </div>
               <p className="mt-3 text-sm text-[#92918F]">
-                Hosting a large free event? Unlock offline check-in scanning and
-                live analytics without upgrading to paid ticketing.
+                Unlock Real-Time Analytics and Multiple Live Checkpoints for a
+                free event without enabling paid ticketing.
               </p>
 
               <ul className="mt-8 space-y-3.5 border-t border-white/8 pt-6 text-sm text-[#F5F5F0]">
@@ -114,7 +113,7 @@ export default function HostPricingSection() {
                 href="/dashboard/events/new"
                 className="inline-flex h-12 w-full items-center justify-center rounded-full border border-white/[0.14] px-6 text-sm font-medium text-[#F5F5F0] transition-colors hover:border-[#9878FF] hover:text-[#9878FF]"
               >
-                Start with Free + Add-On
+                Start Free + Unlock Pack
               </Link>
             </div>
           </div>
@@ -133,7 +132,7 @@ export default function HostPricingSection() {
                 </span>
               </div>
               <p className="mt-3 text-sm text-[#92918F]">
-                All-inclusive pricing covering the 2% payment gateway fee and
+                All-inclusive pricing covering the 2% Razorpay gateway fee and
                 every organizer tool on Cuebase.
               </p>
 
