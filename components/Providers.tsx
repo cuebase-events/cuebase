@@ -8,35 +8,52 @@ import {
   type ReactNode,
 } from "react";
 import {
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut as firebaseSignOut,
-} from "firebase/auth";
-import {
-  getFirebaseAuth,
-  googleProvider,
-  isFirebaseConfigured,
-} from "@/lib/firebase";
-import { apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
+  getStoredRefreshToken,
+  getStoredToken,
+  setStoredTokens,
+  v1Fetch,
+  type UserProfile,
+} from "@/lib/api";
 
 export interface AuthUser {
   uid: string;
+  username: string;
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
+  isVerified: boolean;
+}
+
+export type ThemeMode = "light" | "dark";
+
+interface ThemeContextValue {
+  theme: ThemeMode;
+  toggleTheme: () => void;
+  setTheme: (mode: ThemeMode) => void;
+}
+
+const ThemeContext = createContext<ThemeContextValue>({
+  theme: "light",
+  toggleTheme: () => {},
+  setTheme: () => {},
+});
+
+export function useTheme(): ThemeContextValue {
+  return useContext(ThemeContext);
 }
 
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
-  signInWithGoogle: () => Promise<AuthUser>;
   signInWithEmail: (email: string, password: string) => Promise<AuthUser>;
   signUpWithEmail: (
     email: string,
     password: string,
-    name?: string
-  ) => Promise<AuthUser>;
+    fullName?: string
+  ) => Promise<{ user: AuthUser; verificationToken?: string | null }>;
   signOut: () => Promise<void>;
+  refreshUser: () => Promise<void>;
+  applyAuthResponse: (res: V1AuthResponse) => AuthUser;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -49,120 +66,104 @@ export function useAuth(): AuthContextValue {
   return ctx;
 }
 
-interface BackendAuthResponse {
+interface V1AuthResponse {
   access_token: string;
+  refresh_token: string;
+  verification_token?: string | null;
   user: {
     id: string;
+    username: string;
+    full_name: string;
     email: string;
-    name?: string | null;
-    picture?: string | null;
+    avatar_url?: string | null;
+    is_verified: boolean;
   };
 }
 
 function toAuthUser(u: {
   id: string;
+  username?: string;
+  full_name?: string;
   email: string;
-  name?: string | null;
-  picture?: string | null;
+  avatar_url?: string | null;
+  is_verified?: boolean;
 }): AuthUser {
   return {
     uid: u.id,
+    username: u.username || "",
     email: u.email,
-    displayName: u.name ?? null,
-    photoURL: u.picture ?? null,
+    displayName: u.full_name || u.email.split("@")[0],
+    photoURL: u.avatar_url ?? null,
+    isVerified: Boolean(u.is_verified),
   };
 }
 
 export default function Providers({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [theme, setThemeState] = useState<ThemeMode>("light");
 
   useEffect(() => {
-    let active = true;
-
-    const initLocalOrFirebase = async () => {
-      const localToken = getStoredToken();
-      if (localToken) {
-        try {
-          const me = await apiFetch<{
-            id: string;
-            email: string;
-            name?: string | null;
-            picture?: string | null;
-          }>("/auth/me");
-          if (active) {
-            setUser(toAuthUser(me));
-            setLoading(false);
-          }
-          return;
-        } catch {
-          setStoredToken(null);
-        }
-      }
-
-      if (!isFirebaseConfigured) {
-        if (active) setLoading(false);
-        return;
-      }
-
-      const auth = getFirebaseAuth();
-      const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-        if (!active) return;
-        if (firebaseUser) {
-          setUser({
-            uid: firebaseUser.uid,
-            email: firebaseUser.email,
-            displayName: firebaseUser.displayName,
-            photoURL: firebaseUser.photoURL,
-          });
-        } else {
-          setUser(null);
-        }
-        setLoading(false);
-      });
-      return unsubscribe;
-    };
-
-    let unsub: (() => void) | undefined;
-    initLocalOrFirebase().then((fn) => {
-      if (typeof fn === "function") unsub = fn;
-    });
-
-    return () => {
-      active = false;
-      if (unsub) unsub();
-    };
+    const saved =
+      typeof window !== "undefined"
+        ? (window.localStorage.getItem("cuebase_theme") as ThemeMode | null)
+        : null;
+    if (saved === "dark" || saved === "light") {
+      setThemeState(saved);
+      document.documentElement.classList.toggle("dark", saved === "dark");
+    }
   }, []);
 
-  const signInWithGoogle = async (): Promise<AuthUser> => {
-    if (!isFirebaseConfigured) {
-      throw new Error(
-        "Google Sign-In requires Firebase config in frontend/.env.local. Use Email & Password below for local testing."
-      );
+  const setTheme = (mode: ThemeMode) => {
+    setThemeState(mode);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("cuebase_theme", mode);
+      document.documentElement.classList.toggle("dark", mode === "dark");
     }
-    setStoredToken(null);
-    const auth = getFirebaseAuth();
-    const cred = await signInWithPopup(auth, googleProvider);
-    const u: AuthUser = {
-      uid: cred.user.uid,
-      email: cred.user.email,
-      displayName: cred.user.displayName,
-      photoURL: cred.user.photoURL,
-    };
+  };
+
+  const toggleTheme = () => setTheme(theme === "light" ? "dark" : "light");
+
+  const applyAuthResponse = (res: V1AuthResponse): AuthUser => {
+    setStoredTokens(res.access_token, res.refresh_token);
+    const u = toAuthUser(res.user);
     setUser(u);
     return u;
   };
+
+  const loadCurrentUser = async () => {
+    const token = getStoredToken();
+    const refresh = getStoredRefreshToken();
+    if (!token && !refresh) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+    try {
+      const me = await v1Fetch<UserProfile>("/users/me");
+      setUser(toAuthUser(me));
+    } catch {
+      setStoredTokens(null, null);
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadCurrentUser();
+  }, []);
 
   const signInWithEmail = async (
     email: string,
     password: string
   ): Promise<AuthUser> => {
-    const res = await apiFetch<BackendAuthResponse>("/auth/login", {
+    const res = await v1Fetch<V1AuthResponse>("/auth/login", {
       method: "POST",
       requireAuth: false,
       body: JSON.stringify({ email, password }),
     });
-    setStoredToken(res.access_token);
+    setStoredTokens(res.access_token, res.refresh_token);
     const u = toAuthUser(res.user);
     setUser(u);
     return u;
@@ -171,44 +172,51 @@ export default function Providers({ children }: { children: ReactNode }) {
   const signUpWithEmail = async (
     email: string,
     password: string,
-    name?: string
-  ): Promise<AuthUser> => {
-    const res = await apiFetch<BackendAuthResponse>("/auth/register", {
+    fullName?: string
+  ): Promise<{ user: AuthUser; verificationToken?: string | null }> => {
+    const res = await v1Fetch<V1AuthResponse>("/auth/register", {
       method: "POST",
       requireAuth: false,
       body: JSON.stringify({
-        name: name?.trim() || email.split("@")[0],
+        full_name: fullName?.trim() || email.split("@")[0],
         email,
         password,
       }),
     });
-    setStoredToken(res.access_token);
+    setStoredTokens(res.access_token, res.refresh_token);
     const u = toAuthUser(res.user);
     setUser(u);
-    return u;
+    return { user: u, verificationToken: res.verification_token };
   };
 
   const signOut = async () => {
-    setStoredToken(null);
-    if (isFirebaseConfigured) {
-      const auth = getFirebaseAuth();
-      await firebaseSignOut(auth).catch(() => {});
+    const refresh = getStoredRefreshToken();
+    if (refresh) {
+      await v1Fetch("/auth/logout", {
+        method: "POST",
+        requireAuth: false,
+        body: JSON.stringify({ refresh_token: refresh }),
+      }).catch(() => {});
     }
+    setStoredTokens(null, null);
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        signInWithGoogle,
-        signInWithEmail,
-        signUpWithEmail,
-        signOut,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+      <AuthContext.Provider
+        value={{
+          user,
+          loading,
+          signInWithEmail,
+          signUpWithEmail,
+          signOut,
+          refreshUser: loadCurrentUser,
+          applyAuthResponse,
+        }}
+      >
+        {children}
+      </AuthContext.Provider>
+    </ThemeContext.Provider>
   );
 }

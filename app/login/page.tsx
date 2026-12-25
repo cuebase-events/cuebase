@@ -12,7 +12,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[calc(100svh-5rem)] bg-[#09090B]" />
+        <div className="min-h-[calc(100svh-5rem)] bg-background" />
       }
     >
       <SignInForm />

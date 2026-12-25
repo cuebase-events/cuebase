@@ -1,75 +1,63 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { CheckCircle2, Download, Search } from "lucide-react";
+import { Download, Search } from "lucide-react";
 import { EventWorkspaceShell } from "@/components/dashboard/EventWorkspaceShell";
 import {
-  MANAGEMENT_API_BASE_URL,
-  apiFetch,
+  API_V1_URL,
   getStoredToken,
-  type EventAttendee,
-  type EventManage,
+  v1Fetch,
+  type EventOut,
+  type RegistrationOut,
 } from "@/lib/api";
-import { getFirebaseAuth } from "@/lib/firebase";
 
-function AttendeesManager({ event }: { event: EventManage }) {
-  const [attendees, setAttendees] = useState<EventAttendee[]>([]);
+interface RefundOut {
+  id: string;
+  payment_id: string;
+  amount_paise: number;
+  reason: string;
+  status: "PENDING" | "PROCESSED" | "FAILED";
+  created_at: string;
+  processed_at?: string | null;
+}
+
+function AttendeesContent({ event }: { event: EventOut }) {
+  const [rows, setRows] = useState<RegistrationOut[]>([]);
+  const [refunds, setRefunds] = useState<RefundOut[]>([]);
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [q, setQ] = useState("");
-  const [checkedFilter, setCheckedFilter] = useState<"all" | "yes" | "no">("all");
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  const loadAttendees = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
+    setErr(null);
     try {
-      const params = new URLSearchParams();
-      if (q.trim()) params.set("q", q.trim());
-      if (checkedFilter !== "all") params.set("checked_in", checkedFilter);
-      const data = await apiFetch<EventAttendee[]>(
-        `/events/${event.id}/attendees?${params.toString()}`
-      );
-      setAttendees(data);
+      const [data, refList] = await Promise.all([
+        v1Fetch<RegistrationOut[]>(`/events/${event.id}/registrations`),
+        !event.is_free
+          ? v1Fetch<RefundOut[]>(`/payments/events/${event.id}/refunds`).catch(() => [])
+          : Promise.resolve([]),
+      ]);
+      setRows(data);
+      setRefunds(refList);
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : "Failed to load attendees");
     } finally {
       setLoading(false);
     }
-  };
+  }, [event.id, event.is_free]);
 
   useEffect(() => {
-    loadAttendees();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event.id, checkedFilter]);
+    load();
+  }, [load]);
 
-  const handleManualCheckin = async (reg: EventAttendee) => {
-    const defaultCp = event.checkpoints[0];
-    if (!defaultCp) return;
-    try {
-      await apiFetch(`/events/${event.id}/checkin`, {
-        method: "POST",
-        body: JSON.stringify({
-          checkpoint_id: defaultCp.id,
-          qr_token: reg.qr_token,
-        }),
-      });
-      await loadAttendees();
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : "Check-in failed");
-    }
-  };
-
-  const handleExportCsv = async () => {
-    let token = getStoredToken();
-    if (!token) {
-      try {
-        token = (await getFirebaseAuth().currentUser?.getIdToken()) || null;
-      } catch {
-        token = null;
-      }
-    }
+  const handleExport = async () => {
+    const token = getStoredToken();
     const res = await fetch(
-      `${MANAGEMENT_API_BASE_URL}/events/${event.id}/attendees?export=csv`,
+      `${API_V1_URL}/events/${event.id}/registrations/export`,
       {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       }
@@ -84,27 +72,57 @@ function AttendeesManager({ event }: { event: EventManage }) {
     URL.revokeObjectURL(url);
   };
 
-  const canCheckIn =
-    event.role === "OWNER" ||
-    event.role === "EVENT_MANAGEMENT" ||
-    event.role === "ATTENDANCE";
+  const handleRevoke = async (reg: RegistrationOut) => {
+    const promptMsg = event.is_free
+      ? `Revoke registration for ${reg.attendee_name || reg.attendee_email}?`
+      : `Revoke ticket for ${reg.attendee_name || reg.attendee_email} and schedule a refund (processed by the 30-min refund cron)?`;
+    if (!window.confirm(promptMsg)) return;
+    setRevokingId(reg.id);
+    setErr(null);
+    setNotice(null);
+    try {
+      const res = await v1Fetch<{ refund?: RefundOut | null }>(
+        `/events/${event.id}/registrations/${reg.id}/revoke`,
+        { method: "POST" }
+      );
+      setNotice(
+        res.refund
+          ? `Ticket revoked and refund of ₹${(res.refund.amount_paise / 100).toFixed(2)} scheduled for the 30-minute refund cron.`
+          : "Registration revoked."
+      );
+      await load();
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Failed to revoke registration");
+    } finally {
+      setRevokingId(null);
+    }
+  };
+
+  const filtered = rows.filter(
+    (r) =>
+      !search.trim() ||
+      r.attendee_name.toLowerCase().includes(search.toLowerCase()) ||
+      r.attendee_email.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
-    <div>
-      <div className="flex flex-col justify-between gap-4 border-b border-white/8 pb-5 sm:flex-row sm:items-center">
-        <div>
-          <h2 className="text-xl font-semibold text-[#F5F5F0]">
-            Attendees ({attendees.length})
-          </h2>
-          <p className="mt-1 text-xs text-[#92918F]">
-            Search registered participants, check attendance, or export CSV.
-          </p>
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 sm:w-72">
+          <Search className="h-4 w-4 text-muted-foreground" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search attendee name or email..."
+            className="w-full bg-transparent text-xs text-foreground focus:outline-none"
+          />
         </div>
 
         <button
           type="button"
-          onClick={handleExportCsv}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-white/[0.14] px-5 text-xs font-medium text-[#F5F5F0] hover:border-[#C4F05A] hover:text-[#C4F05A]"
+          onClick={handleExport}
+          className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 font-mono text-xs font-semibold text-foreground hover:border-[#7C3AED]"
         >
           <Download className="h-3.5 w-3.5" />
           <span>Export CSV</span>
@@ -112,144 +130,122 @@ function AttendeesManager({ event }: { event: EventManage }) {
       </div>
 
       {err && (
-        <div className="mt-4 border-l-2 border-red-400 pl-3 text-sm text-red-300">
+        <div className="rounded-xl border border-[#FF6B6B]/40 bg-[#FF6B6B]/10 px-4 py-3 text-xs text-[#FF6B6B]">
           {err}
         </div>
       )}
-
-      <div className="mt-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            loadAttendees();
-          }}
-          className="flex w-full max-w-sm items-center gap-2 border-b border-white/16 pb-1.5"
-        >
-          <Search className="h-4 w-4 text-[#92918F]" />
-          <input
-            type="text"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Name, email, or QR token..."
-            className="w-full bg-transparent text-sm text-[#F5F5F0] focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="font-mono text-xs text-[#C4F05A] hover:underline"
-          >
-            Find
-          </button>
-        </form>
-
-        <div className="flex items-center gap-2 font-mono text-xs">
-          {(["all", "yes", "no"] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setCheckedFilter(f)}
-              className={`rounded-full px-3 py-1 uppercase ${
-                checkedFilter === f
-                  ? "bg-[#C4F05A] font-semibold text-black"
-                  : "border border-white/10 text-[#92918F]"
-              }`}
-            >
-              {f === "all" ? "All" : f === "yes" ? "Checked In" : "Pending"}
-            </button>
-          ))}
+      {notice && (
+        <div className="rounded-xl border border-[#7C3AED]/40 bg-[#7C3AED]/10 px-4 py-3 text-xs text-[#7C3AED] dark:text-[#9878FF]">
+          {notice}
         </div>
-      </div>
+      )}
 
       {loading ? (
-        <div className="py-10 font-mono text-xs text-[#92918F]">
-          Loading attendees...
-        </div>
-      ) : attendees.length === 0 ? (
-        <div className="border-b border-white/8 py-12">
-          <p className="text-sm text-[#92918F]">No matching attendees found.</p>
-        </div>
+        <div className="h-32 animate-pulse rounded-xl bg-muted" />
+      ) : filtered.length === 0 ? (
+        <p className="py-10 text-center text-sm text-muted-foreground">
+          No registrations yet.
+        </p>
       ) : (
-        <div className="mt-6 overflow-x-auto border-y border-white/8">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-white/8 font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
-              <tr>
-                <th className="py-3 pr-4">Attendee</th>
-                <th className="px-4 py-3">Tier / Status</th>
-                <th className="px-4 py-3">Check-In</th>
-                {canCheckIn && <th className="py-3 pl-4 text-right">Action</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/8">
-              {attendees.map((a) => {
-                const isChecked = a.checkins.length > 0;
-                return (
-                  <tr key={a.id}>
-                    <td className="py-4 pr-4">
-                      <p className="font-medium text-[#F5F5F0]">
-                        {a.attendee_name}
-                      </p>
-                      <p className="font-mono text-xs text-[#92918F]">
-                        {a.attendee_email}
-                      </p>
-                    </td>
-                    <td className="px-4 py-4 font-mono text-xs">
-                      <p className="text-[#F5F5F0]">{a.tier_name || "Free"}</p>
-                      <p className="text-[#92918F]">{a.payment_status}</p>
-                    </td>
-                    <td className="px-4 py-4 font-mono text-xs">
-                      {isChecked ? (
-                        <div className="space-y-1">
-                          {a.checkins.map((c) => (
-                            <span
-                              key={c.id}
-                              className="inline-flex items-center gap-1 text-[#C4F05A] mr-2"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              D{c.day_number} {c.checkpoint_name}
-                              {c.checked_out_at ? " (In/Out)" : " (In)"}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-[#92918F]">Not checked in</span>
-                      )}
-                    </td>
-                    {canCheckIn && (
-                      <td className="py-4 pl-4 text-right">
-                        {!isChecked && (
-                          <button
-                            type="button"
-                            onClick={() => handleManualCheckin(a)}
-                            className="font-mono text-xs text-[#C4F05A] hover:underline"
-                          >
-                            Check In
-                          </button>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="divide-y divide-border rounded-xl border border-border bg-surface">
+          {filtered.map((r) => (
+            <div
+              key={r.id}
+              className="flex flex-col justify-between gap-2 px-5 py-4 sm:flex-row sm:items-center"
+            >
+              <div>
+                <p className="text-sm font-semibold text-foreground">
+                  {r.attendee_name || r.attendee_email}
+                </p>
+                <p className="font-mono text-xs text-muted-foreground">
+                  {r.attendee_email} · {r.ticket_name} (x{r.quantity})
+                </p>
+              </div>
+
+              <div className="flex items-center gap-4 font-mono text-xs">
+                <span className="text-[#7C3AED] dark:text-[#9878FF]">
+                  {r.status}
+                </span>
+                <span
+                  className={
+                    r.checked_in ? "text-[#2EC4B6]" : "text-muted-foreground"
+                  }
+                >
+                  {r.checked_in ? "CHECKED IN" : "NOT CHECKED IN"}
+                </span>
+                {["CONFIRMED", "PENDING", "WAITLISTED"].includes(r.status) && (
+                  <button
+                    type="button"
+                    disabled={revokingId === r.id}
+                    onClick={() => handleRevoke(r)}
+                    className="rounded-lg border border-red-400/40 px-2.5 py-1 text-[11px] font-semibold text-red-400 hover:bg-red-400/10 disabled:opacity-50"
+                  >
+                    {revokingId === r.id
+                      ? "Revoking..."
+                      : event.is_free
+                        ? "Revoke"
+                        : "Revoke & Refund"}
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!event.is_free && refunds.length > 0 && (
+        <div className="rounded-xl border border-border bg-surface p-5">
+          <h3 className="font-display text-base font-bold text-foreground">
+            Scheduled &amp; Processed Refunds ({refunds.length})
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Pending refunds are automatically initiated via Razorpay every 30 minutes.
+          </p>
+          <div className="mt-4 divide-y divide-border">
+            {refunds.map((rf) => (
+              <div
+                key={rf.id}
+                className="flex flex-col justify-between gap-2 py-3 text-xs sm:flex-row sm:items-center"
+              >
+                <div>
+                  <span className="font-semibold text-foreground">
+                    ₹{(rf.amount_paise / 100).toFixed(2)}
+                  </span>{" "}
+                  <span className="text-muted-foreground">· {rf.reason}</span>
+                </div>
+                <span
+                  className={`font-mono text-[11px] uppercase ${
+                    rf.status === "PROCESSED"
+                      ? "text-emerald-500"
+                      : rf.status === "PENDING"
+                        ? "text-amber-400"
+                        : "text-red-400"
+                  }`}
+                >
+                  {rf.status}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
   );
 }
 
-function EventAttendeesInner() {
+function AttendeesPageInner() {
   const params = useParams<{ id: string }>();
   return (
     <EventWorkspaceShell eventId={params.id}>
-      {({ event }) => <AttendeesManager event={event} />}
+      {({ event }) => <AttendeesContent event={event} />}
     </EventWorkspaceShell>
   );
 }
 
-export default function EventAttendeesPage() {
+export default function AttendeesPage() {
   return (
-    <Suspense fallback={<div className="h-40 animate-pulse bg-white/4" />}>
-      <EventAttendeesInner />
+    <Suspense fallback={<div className="p-8" />}>
+      <AttendeesPageInner />
     </Suspense>
   );
 }

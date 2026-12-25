@@ -1,198 +1,148 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, MapPin, Calendar } from "lucide-react";
-import EventThumbnail from "@/components/EventThumbnail";
-import { apiFetch, type EventPublicItem } from "@/lib/api";
+import { ArrowRight, ArrowUpRight, Calendar, MapPin } from "lucide-react";
+import { CrayonEmptyState } from "@/components/crayon/CrayonPrimitives";
 
 export interface PublicEvent {
   id: string;
   slug: string;
   title: string;
   dateLabel: string;
-  timeLabel?: string;
+  timeLabel: string;
   venue: string;
   city: string;
   category: string;
   isFree: boolean;
   startingPriceInr?: number;
   spotsRemaining?: number;
-  thumbnailPreset?: string | null;
+  thumbnailPreset?: string;
   thumbnailUrl?: string | null;
 }
 
-interface UpcomingEventsSectionProps {
-  events?: PublicEvent[];
-}
-
-function mapApiEvent(item: EventPublicItem): PublicEvent {
-  const startLabel = new Date(item.start_date)
-    .toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    })
-    .toUpperCase();
-  const endLabel =
-    item.end_date && item.end_date !== item.start_date
-      ? new Date(item.end_date)
-          .toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          })
-          .toUpperCase()
-      : null;
-
-  return {
-    id: String(item.id),
-    slug: item.slug,
-    title: item.title,
-    dateLabel: endLabel ? `${startLabel} → ${endLabel}` : startLabel,
-    timeLabel: item.start_time,
-    venue: item.venue_name,
-    city: item.city,
-    category: item.category,
-    isFree: item.is_free,
-    startingPriceInr: item.min_price_inr ?? undefined,
-    spotsRemaining: item.spots_remaining,
-    thumbnailPreset: item.thumbnail_preset,
-    thumbnailUrl: item.thumbnail_url,
-  };
-}
+const CRAYON_ACCENTS = [
+  { band: "bg-[#7C3AED] text-white", tag: "text-[#7C3AED] dark:text-[#9878FF]" },
+  { band: "bg-[#FF6B6B] text-white", tag: "text-[#FF6B6B]" },
+  { band: "bg-[#2EC4B6] text-[#1E1E24]", tag: "text-[#0F766E] dark:text-[#2EC4B6]" },
+  { band: "bg-[#FFD166] text-[#1E1E24]", tag: "text-[#B45309] dark:text-[#FFD166]" },
+];
 
 export default function UpcomingEventsSection({
-  events: initialEvents = [],
-}: UpcomingEventsSectionProps) {
-  const [events, setEvents] = useState<PublicEvent[]>(initialEvents);
-
-  useEffect(() => {
-    let active = true;
-    apiFetch<EventPublicItem[]>("/events?status=upcoming&limit=6", {
-      requireAuth: false,
-    })
-      .then((data) => {
-        if (active && Array.isArray(data)) {
-          setEvents(data.map(mapApiEvent));
-        }
-      })
-      .catch(() => {
-        // keep initialEvents if backend is unreachable
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
+  events,
+}: {
+  events: PublicEvent[];
+}) {
   return (
-    <section className="border-t border-white/8 bg-[#09090B] py-16 sm:py-24">
+    <section className="border-b border-border bg-background py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C4F05A] sm:text-xs">
-              Happening Soon
+            <p className="font-hand text-lg font-bold text-[#7C3AED] dark:text-[#9878FF]">
+              Discover what&apos;s happening
             </p>
-            <h2 className="mt-2.5 text-3xl font-semibold tracking-tight text-[#F5F5F0] sm:text-4xl lg:text-5xl">
+            <h2 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
               Upcoming Events
             </h2>
           </div>
 
-          <Link
-            href="/events"
-            className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-[#F5F5F0] transition-colors hover:text-[#C4F05A] sm:self-auto"
-          >
-            <span>View all events</span>
-            <ArrowUpRight className="h-4 w-4 text-[#C4F05A]" />
-          </Link>
-        </div>
-
-        {events.length > 0 ? (
-          <div className="mt-10 divide-y divide-white/7 border-y border-white/8 sm:mt-14">
-            {events.map((event) => (
-              <Link
-                key={event.id}
-                href={`/events/${event.slug}`}
-                className="group flex flex-col justify-between gap-5 py-6 transition-colors hover:bg-white/2 sm:py-7 lg:flex-row lg:items-center lg:gap-8 lg:px-4"
-              >
-                <div className="flex items-center gap-4 lg:w-64 lg:shrink-0">
-                  <EventThumbnail
-                    preset={event.thumbnailPreset}
-                    imageUrl={event.thumbnailUrl}
-                    title={event.title}
-                    className="h-14 w-14 shrink-0"
-                  />
-                  <div className="flex flex-col gap-1">
-                    <span className="font-mono text-xs font-medium tracking-wider text-[#C4F05A] sm:text-sm">
-                      {event.dateLabel}
-                    </span>
-                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
-                      {event.category}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-xl font-semibold tracking-tight text-[#F5F5F0] transition-colors group-hover:text-[#C4F05A] sm:text-2xl">
-                    {event.title}
-                  </h3>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[#92918F] sm:text-sm">
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#92918F]" />
-                      {event.venue}
-                      {event.city ? `, ${event.city}` : ""}
-                    </span>
-                    {event.timeLabel && (
-                      <span className="inline-flex items-center gap-1.5 font-mono text-xs">
-                        <Calendar className="h-3.5 w-3.5 shrink-0 text-[#92918F]" />
-                        {event.timeLabel}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-6 border-t border-white/6 pt-4 lg:w-56 lg:shrink-0 lg:justify-end lg:border-t-0 lg:pt-0">
-                  <div className="text-left lg:text-right">
-                    <p className="font-mono text-sm font-semibold text-[#F5F5F0]">
-                      {event.isFree
-                        ? "Free"
-                        : event.startingPriceInr
-                        ? `₹${event.startingPriceInr}`
-                        : "Paid"}
-                    </p>
-                    {typeof event.spotsRemaining === "number" && (
-                      <p className="mt-0.5 font-mono text-[11px] text-[#92918F]">
-                        {event.spotsRemaining > 0
-                          ? `${event.spotsRemaining} spots left`
-                          : "Sold out"}
-                      </p>
-                    )}
-                  </div>
-
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/12 text-[#F5F5F0] transition-all group-hover:border-[#C4F05A] group-hover:bg-[#C4F05A] group-hover:text-black">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-10 flex flex-col items-start justify-between gap-6 border-y border-white/8 py-12 sm:mt-14 sm:flex-row sm:items-center">
-            <div>
-              <p className="text-lg font-medium text-[#F5F5F0]">
-                No upcoming events published yet.
-              </p>
-              <p className="mt-1 text-sm text-[#92918F]">
-                New hackathons, workshops, and community meetups appear here as
-                soon as organizers go live.
-              </p>
-            </div>
+          <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
+            <Link href="/events?format=ONLINE" className="text-muted-foreground hover:text-foreground">
+              Online Events
+            </Link>
+            <Link href="/events?format=IN_PERSON" className="text-muted-foreground hover:text-foreground">
+              Local Events
+            </Link>
             <Link
               href="/events"
-              className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#C4F05A] px-6 text-sm font-semibold text-black transition-colors hover:bg-[#A5D94B] hover:text-black"
+              className="inline-flex items-center gap-1 text-[#7C3AED] hover:underline dark:text-[#9878FF]"
             >
-              Browse Directory
+              <span>Browse all</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
+          </div>
+        </div>
+
+        {events.length === 0 ? (
+          <div className="mt-10">
+            <CrayonEmptyState
+              title="No upcoming events published yet"
+              description="Host the first meetup, workshop, or watch party — standalone or inside a community."
+              action={
+                <Link
+                  href="/dashboard/events/new"
+                  className="crayon-btn inline-flex h-11 items-center rounded-lg bg-[#FF6B6B] px-6 text-xs font-semibold text-white"
+                >
+                  Create an Event
+                </Link>
+              }
+            />
+          </div>
+        ) : (
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {events.map((ev, idx) => {
+              const accent = CRAYON_ACCENTS[idx % CRAYON_ACCENTS.length];
+              return (
+                <Link
+                  key={ev.id}
+                  href={`/events/${ev.slug}`}
+                  className="crayon-box-sm group flex flex-col overflow-hidden rounded-xl bg-surface transition-transform duration-150 hover:-translate-y-1"
+                >
+                  {ev.thumbnailUrl ? (
+                    <div className="h-44 w-full overflow-hidden border-b border-foreground/20 bg-muted">
+                      <img
+                        src={ev.thumbnailUrl}
+                        alt={ev.title}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      className={`flex h-24 w-full items-center justify-between border-b border-foreground/20 px-5 ${accent.band}`}
+                    >
+                      <span className="font-mono text-xs font-bold uppercase tracking-wider">
+                        {ev.dateLabel}
+                      </span>
+                      <span className="font-mono text-xs font-bold uppercase">
+                        {ev.isFree ? "FREE" : "PAID"}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex flex-1 flex-col justify-between p-5">
+                    <div>
+                      <div className="flex items-center justify-between font-mono text-[11px] font-semibold uppercase tracking-wider">
+                        <span className={accent.tag}>{ev.category}</span>
+                        <span className="text-muted-foreground">{ev.timeLabel}</span>
+                      </div>
+
+                      <h3 className="mt-2 font-display text-xl font-bold leading-snug text-foreground group-hover:text-[#7C3AED] dark:group-hover:text-[#9878FF]">
+                        {ev.title}
+                      </h3>
+
+                      <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+                        <p className="flex items-center gap-1.5 font-mono">
+                          <Calendar className="h-3.5 w-3.5 shrink-0 text-[#7C3AED]" />
+                          <span>{ev.dateLabel}</span>
+                        </p>
+                        <p className="flex items-center gap-1.5">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FF6B6B]" />
+                          <span className="truncate">
+                            {ev.venue} · {ev.city}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs font-semibold text-foreground">
+                      <span>
+                        {ev.spotsRemaining != null
+                          ? `${ev.spotsRemaining} spots left`
+                          : "Open registration"}
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-[#7C3AED]" />
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>

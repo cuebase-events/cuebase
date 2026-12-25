@@ -28,42 +28,42 @@ export default function HostPricingSection() {
   return (
     <section
       id="pricing"
-      className="border-t border-white/8 bg-[#09090B] py-20 sm:py-28"
+      className="border-t border-border bg-background py-20 sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C4F05A] sm:text-xs">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF] sm:text-xs">
             Transparent Pricing
           </p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#F5F5F0] sm:text-5xl">
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
             Pay nothing for free events.{" "}
-            <span className="text-[#92918F]">4% flat when you sell tickets.</span>
+            <span className="text-muted-foreground">4% flat when you sell tickets.</span>
           </h2>
         </div>
 
-        <div className="mt-14 grid grid-cols-1 divide-y divide-white/8 border-y border-white/8 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+        <div className="mt-14 grid grid-cols-1 divide-y divide-border border-y border-border lg:grid-cols-3 lg:divide-x lg:divide-y-0">
           <div className="flex flex-col justify-between py-10 lg:pr-10">
             <div>
-              <p className="font-mono text-xs uppercase tracking-widest text-[#92918F]">
+              <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
                 Free Events
               </p>
               <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-4xl font-semibold tracking-tight text-[#F5F5F0] sm:text-5xl">
+                <span className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
                   ₹0
                 </span>
-                <span className="font-mono text-xs text-[#92918F]">
+                <span className="font-mono text-xs text-muted-foreground">
                   / forever
                 </span>
               </div>
-              <p className="mt-3 text-sm text-[#92918F]">
+              <p className="mt-3 text-sm text-muted-foreground">
                 Everything required to host campus meetups, workshops, and
                 community sessions at zero cost.
               </p>
 
-              <ul className="mt-8 space-y-3.5 border-t border-white/8 pt-6 text-sm text-[#F5F5F0]">
+              <ul className="mt-8 space-y-3.5 border-t border-border pt-6 text-sm text-foreground">
                 {FREE_FEATURES.map((feature) => (
                   <li key={feature} className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#C4F05A]" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7C3AED] dark:text-[#9878FF]" />
                     <span>{feature}</span>
                   </li>
                 ))}
@@ -73,7 +73,7 @@ export default function HostPricingSection() {
             <div className="mt-10">
               <Link
                 href="/dashboard/events/new"
-                className="inline-flex h-12 w-full items-center justify-center rounded-full border border-white/[0.14] px-6 text-sm font-medium text-[#F5F5F0] transition-colors hover:border-[#C4F05A] hover:text-[#C4F05A]"
+                className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-border px-6 text-sm font-medium text-foreground transition-colors hover:border-[#7C3AED] hover:text-[#7C3AED] dark:text-[#9878FF]"
               >
                 Host a Free Event
               </Link>
@@ -86,19 +86,19 @@ export default function HostPricingSection() {
                 Free Event Extension Pack
               </p>
               <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-4xl font-semibold tracking-tight text-[#F5F5F0] sm:text-5xl">
+                <span className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
                   ₹299
                 </span>
-                <span className="font-mono text-xs text-[#92918F]">
+                <span className="font-mono text-xs text-muted-foreground">
                   / event
                 </span>
               </div>
-              <p className="mt-3 text-sm text-[#92918F]">
+              <p className="mt-3 text-sm text-muted-foreground">
                 Unlock Real-Time Analytics and Multiple Live Checkpoints for a
                 free event without enabling paid ticketing.
               </p>
 
-              <ul className="mt-8 space-y-3.5 border-t border-white/8 pt-6 text-sm text-[#F5F5F0]">
+              <ul className="mt-8 space-y-3.5 border-t border-border pt-6 text-sm text-foreground">
                 {ADDON_FEATURES.map((feature) => (
                   <li key={feature} className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#9878FF]" />
@@ -111,7 +111,7 @@ export default function HostPricingSection() {
             <div className="mt-10">
               <Link
                 href="/dashboard/events/new"
-                className="inline-flex h-12 w-full items-center justify-center rounded-full border border-white/[0.14] px-6 text-sm font-medium text-[#F5F5F0] transition-colors hover:border-[#9878FF] hover:text-[#9878FF]"
+                className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-border px-6 text-sm font-medium text-foreground transition-colors hover:border-[#9878FF] hover:text-[#9878FF]"
               >
                 Start Free + Unlock Pack
               </Link>
@@ -120,26 +120,26 @@ export default function HostPricingSection() {
 
           <div className="flex flex-col justify-between py-10 lg:pl-10">
             <div>
-              <p className="font-mono text-xs uppercase tracking-widest text-[#C4F05A]">
+              <p className="font-mono text-xs uppercase tracking-widest text-[#7C3AED] dark:text-[#9878FF]">
                 Paid Events
               </p>
               <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-4xl font-semibold tracking-tight text-[#C4F05A] sm:text-5xl">
+                <span className="text-4xl font-semibold tracking-tight text-[#7C3AED] dark:text-[#9878FF] sm:text-5xl">
                   4%
                 </span>
-                <span className="font-mono text-xs text-[#92918F]">
+                <span className="font-mono text-xs text-muted-foreground">
                   flat per ticket
                 </span>
               </div>
-              <p className="mt-3 text-sm text-[#92918F]">
+              <p className="mt-3 text-sm text-muted-foreground">
                 All-inclusive pricing covering the 2% Razorpay gateway fee and
                 every organizer tool on Cuebase.
               </p>
 
-              <ul className="mt-8 space-y-3.5 border-t border-white/8 pt-6 text-sm text-[#F5F5F0]">
+              <ul className="mt-8 space-y-3.5 border-t border-border pt-6 text-sm text-foreground">
                 {PAID_FEATURES.map((feature) => (
                   <li key={feature} className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#C4F05A]" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7C3AED] dark:text-[#9878FF]" />
                     <span>{feature}</span>
                   </li>
                 ))}
@@ -149,10 +149,10 @@ export default function HostPricingSection() {
             <div className="mt-10">
               <Link
                 href="/dashboard/events/new"
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#C4F05A] px-6 text-sm font-semibold text-black transition-colors hover:bg-[#A5D94B] hover:text-black"
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#7C3AED] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] hover:text-white"
               >
                 <span>Create Paid Event</span>
-                <ArrowRight className="h-4 w-4 text-black" />
+                <ArrowRight className="h-4 w-4 text-white" />
               </Link>
             </div>
           </div>

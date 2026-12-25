@@ -1,0 +1,344 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { Building2, Layers, Megaphone, Plus } from "lucide-react";
+import { v1Fetch, type GroupOut } from "@/lib/api";
+
+interface OrganizationOut {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  brand_color: string;
+  custom_domain?: string | null;
+  group_ids: string[];
+  groups: { id: string; name: string; slug: string; location: string; members_count: number }[];
+}
+
+interface NetworkAnalytics {
+  organization_id: string;
+  total_groups: number;
+  total_members: number;
+  total_events: number;
+  total_registrations: number;
+  gross_revenue_paise: number;
+}
+
+export default function NetworkDashboardPage() {
+  const [orgs, setOrgs] = useState<OrganizationOut[]>([]);
+  const [myGroups, setMyGroups] = useState<GroupOut[]>([]);
+  const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
+  const [analytics, setAnalytics] = useState<NetworkAnalytics | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [brandColor, setBrandColor] = useState("#7C3AED");
+  const [annTitle, setAnnTitle] = useState("");
+  const [annBody, setAnnBody] = useState("");
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [oList, gList] = await Promise.all([
+        v1Fetch<OrganizationOut[]>("/organizations/me"),
+        v1Fetch<GroupOut[]>("/groups/me"),
+      ]);
+      setOrgs(oList);
+      setMyGroups(gList);
+      if (oList.length > 0 && !selectedOrgId) {
+        setSelectedOrgId(oList[0].id);
+      }
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Failed to load organizations");
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedOrgId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    if (!selectedOrgId) return;
+    v1Fetch<NetworkAnalytics>(`/organizations/${selectedOrgId}/analytics`)
+      .then(setAnalytics)
+      .catch(() => setAnalytics(null));
+  }, [selectedOrgId]);
+
+  const handleCreateOrg = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setErr(null);
+    try {
+      const created = await v1Fetch<OrganizationOut>("/organizations", {
+        method: "POST",
+        body: JSON.stringify({
+          name: name.trim(),
+          description: description.trim(),
+          brand_color: brandColor,
+        }),
+      });
+      setName("");
+      setDescription("");
+      setNotice(`Created organization "${created.name}".`);
+      setSelectedOrgId(created.id);
+      await loadData();
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Failed to create organization");
+    }
+  };
+
+  const handleAttachGroup = async (orgId: string, groupId: string) => {
+    setErr(null);
+    try {
+      await v1Fetch(`/organizations/${orgId}/groups/${groupId}`, {
+        method: "POST",
+      });
+      await loadData();
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Failed to link group");
+    }
+  };
+
+  const handleAnnouncement = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedOrgId || !annTitle.trim() || !annBody.trim()) return;
+    setErr(null);
+    try {
+      const res = await v1Fetch<{ groups_notified: number }>(
+        `/organizations/${selectedOrgId}/announcements`,
+        {
+          method: "POST",
+          body: JSON.stringify({ title: annTitle.trim(), body: annBody.trim() }),
+        }
+      );
+      setAnnTitle("");
+      setAnnBody("");
+      setNotice(`Announcement sent to ${res.groups_notified} groups.`);
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Failed to send announcement");
+    }
+  };
+
+  const selectedOrg = orgs.find((o) => o.id === selectedOrgId) || null;
+  const unlinkedGroups = selectedOrg
+    ? myGroups.filter(
+        (g) =>
+          (g.my_role === "OWNER" || g.my_role === "ORGANIZER") &&
+          !selectedOrg.group_ids.includes(g.id)
+      )
+    : [];
+
+  return (
+    <div className="px-4 py-10 sm:px-6 lg:px-10">
+      <div className="border-b border-border pb-6">
+        <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
+          <Building2 className="h-3.5 w-3.5" />
+          <span>Network Console</span>
+        </p>
+        <h1 className="mt-2 font-display text-3xl font-bold text-foreground">
+          Organizations &amp; Networks
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Manage multiple independent communities, cross-group announcements, and network analytics.
+        </p>
+      </div>
+
+      {err && (
+        <div className="mt-6 rounded-2xl border border-[#FF6B5B]/40 bg-[#FF6B5B]/10 px-4 py-3 text-xs text-[#FF6B5B]">
+          {err}
+        </div>
+      )}
+      {notice && (
+        <div className="mt-6 rounded-2xl border border-[#34D399]/40 bg-[#34D399]/10 px-4 py-3 text-xs text-emerald-700 dark:text-[#34D399]">
+          {notice}
+        </div>
+      )}
+
+      {/* Create Organization */}
+      <form
+        onSubmit={handleCreateOrg}
+        className="mt-8 grid grid-cols-1 gap-4 rounded-3xl border border-border bg-surface p-6 sm:grid-cols-4"
+      >
+        <input
+          type="text"
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Organization name..."
+          className="h-11 rounded-xl border border-border bg-background px-3.5 text-sm text-foreground"
+        />
+        <input
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Short description..."
+          className="h-11 rounded-xl border border-border bg-background px-3.5 text-sm text-foreground"
+        />
+        <input
+          type="color"
+          value={brandColor}
+          onChange={(e) => setBrandColor(e.target.value)}
+          className="h-11 w-full rounded-xl border border-border bg-background px-2"
+        />
+        <button
+          type="submit"
+          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED] px-5 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Create Organization</span>
+        </button>
+      </form>
+
+      {loading ? (
+        <div className="mt-8 h-32 animate-pulse rounded-3xl bg-muted" />
+      ) : orgs.length === 0 ? (
+        <p className="mt-10 text-sm text-muted-foreground">
+          No organizations yet. Create one above to manage multiple independent groups.
+        </p>
+      ) : (
+        <div className="mt-8 space-y-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              {orgs.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => setSelectedOrgId(o.id)}
+                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+                    o.id === selectedOrgId
+                      ? "bg-[#7C3AED] text-white"
+                      : "border border-border bg-surface text-foreground"
+                  }`}
+                >
+                  {o.name}
+                </button>
+              ))}
+            </div>
+            {selectedOrg && (
+              <Link
+                href={`/dashboard/network/${selectedOrg.id}`}
+                className="rounded-xl bg-[#7C3AED] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+              >
+                Open Network Workspace →
+              </Link>
+            )}
+          </div>
+
+          {selectedOrg && (
+            <>
+              {analytics && (
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+                  {[
+                    ["Groups", analytics.total_groups],
+                    ["Members", analytics.total_members],
+                    ["Events", analytics.total_events],
+                    ["Registrations", analytics.total_registrations],
+                    ["Gross Revenue", `₹${(analytics.gross_revenue_paise / 100).toFixed(0)}`],
+                  ].map(([k, v]) => (
+                    <div
+                      key={String(k)}
+                      className="rounded-2xl border border-border bg-surface p-4"
+                    >
+                      <p className="font-mono text-[11px] uppercase text-muted-foreground">
+                        {k}
+                      </p>
+                      <p className="mt-1 font-display text-2xl font-bold text-foreground">
+                        {v}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Linked Groups */}
+              <div className="rounded-3xl border border-border bg-surface p-6">
+                <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold text-foreground">
+                  <Layers className="h-4 w-4 text-[#7C3AED]" />
+                  <span>Linked Groups ({selectedOrg.groups.length})</span>
+                </h2>
+
+                <div className="mt-4 divide-y divide-border">
+                  {selectedOrg.groups.map((g) => (
+                    <div
+                      key={g.id}
+                      className="flex items-center justify-between py-3 text-sm"
+                    >
+                      <Link
+                        href={`/groups/${g.slug}`}
+                        className="font-semibold text-foreground hover:text-[#7C3AED]"
+                      >
+                        {g.name}
+                      </Link>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {g.location} · {g.members_count} members
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {unlinkedGroups.length > 0 && (
+                  <div className="mt-5 border-t border-border pt-4">
+                    <p className="text-xs font-semibold text-muted-foreground">
+                      Link an existing group you organize:
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {unlinkedGroups.map((ug) => (
+                        <button
+                          key={ug.id}
+                          type="button"
+                          onClick={() => handleAttachGroup(selectedOrg.id, ug.id)}
+                          className="rounded-xl border border-border px-3 py-1 text-xs font-semibold text-foreground hover:border-[#7C3AED]"
+                        >
+                          + {ug.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Network-wide Announcement */}
+              <form
+                onSubmit={handleAnnouncement}
+                className="space-y-4 rounded-3xl border border-border bg-surface p-6"
+              >
+                <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold text-foreground">
+                  <Megaphone className="h-4 w-4 text-[#FF6B5B]" />
+                  <span>Network-wide Announcement</span>
+                </h2>
+                <input
+                  type="text"
+                  required
+                  value={annTitle}
+                  onChange={(e) => setAnnTitle(e.target.value)}
+                  placeholder="Announcement title..."
+                  className="h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground"
+                />
+                <textarea
+                  required
+                  rows={3}
+                  value={annBody}
+                  onChange={(e) => setAnnBody(e.target.value)}
+                  placeholder="Message all linked communities..."
+                  className="w-full rounded-xl border border-border bg-background p-3.5 text-sm text-foreground"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex h-10 items-center rounded-xl bg-[#FF6B5B] px-6 text-xs font-semibold text-white hover:bg-[#f25a49]"
+                >
+                  Broadcast to All Groups
+                </button>
+              </form>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

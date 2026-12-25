@@ -1,177 +1,184 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useParams } from "next/navigation";
-import { Camera, CameraOff, CheckCircle2, Plus, ScanLine } from "lucide-react";
-import { EventWorkspaceShell } from "@/components/dashboard/EventWorkspaceShell";
-import { apiFetch, type EventManage } from "@/lib/api";
+import {
+  Camera,
+  CheckCircle2,
+  Download,
+  QrCode,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
+import {
+  EventWorkspaceShell,
+  type EventMyAccess,
+} from "@/components/dashboard/EventWorkspaceShell";
+import {
+  API_V1_URL,
+  getStoredToken,
+  v1Fetch,
+  type EventOut,
+} from "@/lib/api";
 
-interface ScanResult {
-  status:
-    | "CHECKED_IN"
-    | "ALREADY_CHECKED_IN"
-    | "CHECKED_OUT"
-    | "ALREADY_CHECKED_OUT"
-    | "ERROR";
-  message: string;
-  attendee_name?: string;
-  attendee_email?: string;
-  tier_name?: string | null;
-  checkpoint_name?: string;
-  time: string;
+interface CheckpointOut {
+  id: string;
+  name: string;
+  checkpoint_type: string;
+  is_active: boolean;
 }
 
-function getEventDays(startDate: string, endDate?: string | null) {
-  const start = new Date(`${startDate}T00:00:00Z`);
-  if (Number.isNaN(start.getTime())) {
-    return [{ dayNumber: 1, label: "Day 1" }];
-  }
-  const end = endDate ? new Date(`${endDate}T00:00:00Z`) : start;
-  const diffDays = Number.isNaN(end.getTime())
-    ? 1
-    : Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000) + 1);
-
-  const days: { dayNumber: number; label: string }[] = [];
-  for (let i = 0; i < Math.min(diffDays, 30); i++) {
-    const d = new Date(start.getTime() + i * 86400000);
-    const iso = d.toISOString().slice(0, 10);
-    days.push({ dayNumber: i + 1, label: `Day ${i + 1} (${iso})` });
-  }
-  return days;
+interface AttendanceRecordOut {
+  id: string;
+  attendee_name: string;
+  attendee_email: string;
+  checkpoint_name: string;
+  method: string;
+  status: string;
+  checked_in_at: string;
 }
 
-function CheckinWorkspace({
+interface AttendanceSummary {
+  total_confirmed: number;
+  unique_attendees_checked_in: number;
+  total_scan_records: number;
+  attendance_rate_pct: number;
+  no_shows: number;
+}
+
+function CheckinWorkspaceContent({
   event,
-  reload,
+  access,
 }: {
-  event: EventManage;
-  reload: () => Promise<void>;
+  event: EventOut;
+  access: EventMyAccess | null;
 }) {
-  const days = useMemo(
-    () => getEventDays(event.start_date, event.end_date),
-    [event.start_date, event.end_date]
-  );
-
-  const [dayNumber, setDayNumber] = useState(1);
-  const [action, setAction] = useState<"CHECK_IN" | "CHECK_OUT">("CHECK_IN");
-  const [checkpointId, setCheckpointId] = useState(
-    event.checkpoints[0]?.id || ""
-  );
-  const [newCpName, setNewCpName] = useState("");
-  const [newCpMandatory, setNewCpMandatory] = useState(true);
-  const [manualInput, setManualInput] = useState("");
-  const [scannerActive, setScannerActive] = useState(false);
-  const [lastResult, setLastResult] = useState<ScanResult | null>(null);
-  const [recentScans, setRecentScans] = useState<ScanResult[]>([]);
+  const isVolunteer = access?.role === "VOLUNTEER";
+  const [checkpoints, setCheckpoints] = useState<CheckpointOut[]>([]);
+  const [selectedCpId, setSelectedCpId] = useState("");
+  const [records, setRecords] = useState<AttendanceRecordOut[]>([]);
+  const [summary, setSummary] = useState<AttendanceSummary | null>(null);
+  const [qrInput, setQrInput] = useState("");
+  const [cameraActive, setCameraActive] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const scannerRef = useRef<{ stop: () => Promise<void> } | null>(null);
-  const processingRef = useRef(false);
-
-  const canMultiCheckpoint = !event.is_free || event.has_extension_pack;
-  const canManageCheckpoints =
-    event.role === "OWNER" || event.role === "EVENT_MANAGEMENT";
-  const canCreateCheckpoint = canMultiCheckpoint && canManageCheckpoints;
 
   useEffect(() => {
-    if (!checkpointId && event.checkpoints[0]?.id) {
-      setCheckpointId(event.checkpoints[0].id);
-    }
-  }, [event.checkpoints, checkpointId]);
+    setOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
 
-  const submitCheckin = async (payload: {
-    qr_token?: string;
-    lookup?: string;
-  }) => {
-    if (!checkpointId) return;
+  const loadAll = useCallback(async () => {
     try {
-      const res = await apiFetch<{
-        status:
-          | "CHECKED_IN"
-          | "ALREADY_CHECKED_IN"
-          | "CHECKED_OUT"
-          | "ALREADY_CHECKED_OUT";
-        action: "CHECK_IN" | "CHECK_OUT";
-        day_number: number;
-        message: string;
-        attendee_name: string;
-        attendee_email: string;
-        tier_name?: string | null;
-        checkpoint_name: string;
-      }>(`/events/${event.id}/checkin`, {
-        method: "POST",
-        body: JSON.stringify({
-          checkpoint_id: checkpointId,
-          day_number: dayNumber,
-          action,
-          ...payload,
-        }),
-      });
-      const entry: ScanResult = {
-        status: res.status,
-        message: res.message,
-        attendee_name: res.attendee_name,
-        attendee_email: res.attendee_email,
-        tier_name: res.tier_name,
-        checkpoint_name: res.checkpoint_name,
-        time: new Date().toLocaleTimeString(),
-      };
-      setLastResult(entry);
-      setRecentScans((prev) => [entry, ...prev].slice(0, 15));
+      const [cps, recs] = await Promise.all([
+        v1Fetch<CheckpointOut[]>(`/events/${event.id}/checkpoints`),
+        v1Fetch<AttendanceRecordOut[]>(`/events/${event.id}/attendance`).catch(() => []),
+      ]);
+      setCheckpoints(cps);
+      if (cps.length > 0 && !selectedCpId) {
+        setSelectedCpId(cps[0].id);
+      }
+      setRecords(recs);
+      if (!isVolunteer) {
+        const sum = await v1Fetch<AttendanceSummary>(
+          `/events/${event.id}/attendance/summary`
+        ).catch(() => null);
+        setSummary(sum);
+      }
     } catch (e: unknown) {
-      const entry: ScanResult = {
-        status: "ERROR",
-        message: e instanceof Error ? e.message : "Invalid QR or lookup",
-        time: new Date().toLocaleTimeString(),
-      };
-      setLastResult(entry);
+      setFeedback({
+        ok: false,
+        message: e instanceof Error ? e.message : "Failed to load attendance",
+      });
     }
-  };
+  }, [event.id, isVolunteer, selectedCpId]);
 
-  const handleManualSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!manualInput.trim()) return;
-    const val = manualInput.trim();
-    setManualInput("");
-    if (val.startsWith("CB-")) {
-      await submitCheckin({ qr_token: val });
-    } else {
-      await submitCheckin({ lookup: val });
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const submitQrToken = useCallback(
+    async (token: string) => {
+      if (!selectedCpId || !token.trim()) return;
+      if (!navigator.onLine) {
+        setFeedback({
+          ok: false,
+          message: "Offline — cannot verify QR credential against server right now.",
+        });
+        return;
+      }
+      const idemp = `${selectedCpId}_${token.trim()}_${Math.floor(Date.now() / 5000)}`;
+      try {
+        const res = await v1Fetch<AttendanceRecordOut>(
+          `/events/${event.id}/attendance/scan`,
+          {
+            method: "POST",
+            body: JSON.stringify({
+              qr_code_token: token.trim(),
+              checkpoint_id: selectedCpId,
+              idempotency_key: idemp,
+            }),
+          }
+        );
+        setQrInput("");
+        setFeedback({
+          ok: true,
+          message: `Checked in ${res.attendee_name || "Attendee"} at ${res.checkpoint_name}`,
+        });
+        await loadAll();
+      } catch (e: unknown) {
+        setFeedback({
+          ok: false,
+          message: e instanceof Error ? e.message : "Scan rejected",
+        });
+      }
+    },
+    [event.id, selectedCpId, loadAll]
+  );
+
+  const toggleCamera = async () => {
+    if (cameraActive && scannerRef.current) {
+      await scannerRef.current.stop().catch(() => {});
+      scannerRef.current = null;
+      setCameraActive(false);
+      return;
     }
-  };
-
-  const startScanner = async () => {
-    const { Html5Qrcode } = await import("html5-qrcode");
-    const qr = new Html5Qrcode("cuebase-qr-reader");
-    scannerRef.current = qr;
-    setScannerActive(true);
     try {
+      const { Html5Qrcode } = await import("html5-qrcode");
+      const qr = new Html5Qrcode("cuebase-qr-reader");
+      scannerRef.current = qr;
+      setCameraActive(true);
       await qr.start(
         { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 240, height: 240 } },
-        async (decodedText: string) => {
-          if (processingRef.current) return;
-          processingRef.current = true;
-          await submitCheckin({ qr_token: decodedText.trim() });
-          setTimeout(() => {
-            processingRef.current = false;
-          }, 1500);
+        { fps: 10, qrbox: 220 },
+        (decodedText) => {
+          submitQrToken(decodedText);
         },
         () => {}
       );
-    } catch {
-      setScannerActive(false);
+    } catch (e: unknown) {
+      setCameraActive(false);
+      setFeedback({
+        ok: false,
+        message:
+          e instanceof Error ? e.message : "Camera unavailable — use manual token entry",
+      });
     }
-  };
-
-  const stopScanner = async () => {
-    if (scannerRef.current) {
-      try {
-        await scannerRef.current.stop();
-      } catch {
-        // ignore
-      }
-      scannerRef.current = null;
-    }
-    setScannerActive(false);
   };
 
   useEffect(() => {
@@ -182,315 +189,197 @@ function CheckinWorkspace({
     };
   }, []);
 
-  const handleCreateCheckpoint = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!newCpName.trim()) return;
-    try {
-      const cp = await apiFetch<{ id: string }>(
-        `/events/${event.id}/checkpoints`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            name: newCpName.trim(),
-            is_mandatory: newCpMandatory,
-          }),
-        }
-      );
-      setNewCpName("");
-      await reload();
-      setCheckpointId(cp.id);
-    } catch (err: unknown) {
-      setLastResult({
-        status: "ERROR",
-        message: err instanceof Error ? err.message : "Could not add checkpoint",
-        time: new Date().toLocaleTimeString(),
-      });
-    }
-  };
-
-  const handleToggleMandatory = async (cpId: string, current: boolean) => {
-    try {
-      await apiFetch(`/events/${event.id}/checkpoints/${cpId}`, {
-        method: "PATCH",
-        body: JSON.stringify({ is_mandatory: !current }),
-      });
-      await reload();
-    } catch (err: unknown) {
-      setLastResult({
-        status: "ERROR",
-        message: err instanceof Error ? err.message : "Failed to update checkpoint",
-        time: new Date().toLocaleTimeString(),
-      });
-    }
+  const handleExport = async () => {
+    const token = getStoredToken();
+    const res = await fetch(`${API_V1_URL}/events/${event.id}/attendance/export`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `attendance-${event.slug}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="space-y-8">
-      {/* Controls Bar: Day, Action (In/Out), Checkpoint */}
-      <div className="grid grid-cols-1 gap-6 border-b border-white/8 pb-6 md:grid-cols-3 md:items-end">
-        <div>
-          <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
-            Event Day
-          </label>
-          <select
-            value={dayNumber}
-            onChange={(e) => setDayNumber(Number(e.target.value))}
-            className="mt-2 w-full border-b border-white/16 bg-[#09090B] pb-2 font-mono text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
-          >
-            {days.map((d) => (
-              <option key={d.dayNumber} value={d.dayNumber}>
-                {d.label}
-              </option>
-            ))}
-          </select>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 font-mono text-xs">
+          {online ? (
+            <span className="inline-flex items-center gap-1.5 text-[#2EC4B6]">
+              <Wifi className="h-3.5 w-3.5" />
+              ONLINE
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[#FF6B6B]">
+              <WifiOff className="h-3.5 w-3.5" />
+              OFFLINE (SERVER VERIFICATION PAUSED)
+            </span>
+          )}
         </div>
 
-        <div>
-          <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
-            Active Checkpoint
-          </label>
-          <select
-            value={checkpointId}
-            onChange={(e) => setCheckpointId(e.target.value)}
-            className="mt-2 w-full border-b border-white/16 bg-[#09090B] pb-2 text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
+        {!isVolunteer && (
+          <button
+            type="button"
+            onClick={handleExport}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 font-mono text-xs font-semibold text-foreground hover:border-[#7C3AED]"
           >
-            {event.checkpoints.map((cp) => (
-              <option key={cp.id} value={cp.id}>
-                {cp.name} ({cp.is_mandatory ? "Mandatory" : "Optional"})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
-            Scan Mode
-          </label>
-          <div className="mt-2 flex items-center gap-2">
-            {(["CHECK_IN", "CHECK_OUT"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setAction(mode)}
-                className={`flex-1 rounded-full py-2 font-mono text-xs uppercase tracking-wider transition-colors ${
-                  action === mode
-                    ? "bg-[#C4F05A] font-semibold text-black"
-                    : "border border-white/12 text-[#92918F] hover:text-[#F5F5F0]"
-                }`}
-              >
-                {mode === "CHECK_IN" ? "Check-In" : "Check-Out"}
-              </button>
-            ))}
-          </div>
-        </div>
+            <Download className="h-3.5 w-3.5" />
+            <span>Export Attendance CSV</span>
+          </button>
+        )}
       </div>
 
-      {/* Checkpoint Management (Mandatory / Optional + Add on Paid/Pack) */}
-      {canManageCheckpoints && (
-        <div className="flex flex-col justify-between gap-4 border-b border-white/8 pb-6 lg:flex-row lg:items-center">
-          <div className="flex flex-wrap items-center gap-3">
-            {event.checkpoints.map((cp) => (
-              <button
-                key={cp.id}
-                type="button"
-                onClick={() => handleToggleMandatory(cp.id, cp.is_mandatory)}
-                title="Click to toggle mandatory status"
-                className="inline-flex items-center gap-2 border border-white/10 px-3 py-1.5 font-mono text-xs text-[#F5F5F0] hover:border-[#C4F05A]"
-              >
-                <span>{cp.name}</span>
-                <span
-                  className={
-                    cp.is_mandatory ? "text-[#C4F05A]" : "text-[#92918F]"
-                  }
-                >
-                  {cp.is_mandatory ? "MANDATORY" : "OPTIONAL"}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {canCreateCheckpoint && (
-            <form
-              onSubmit={handleCreateCheckpoint}
-              className="flex flex-wrap items-center gap-3"
-            >
-              <input
-                type="text"
-                value={newCpName}
-                onChange={(e) => setNewCpName(e.target.value)}
-                placeholder="New checkpoint name"
-                className="border-b border-white/16 bg-transparent pb-1.5 text-xs text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
-              />
-              <label className="inline-flex items-center gap-1.5 font-mono text-xs text-[#92918F]">
-                <input
-                  type="checkbox"
-                  checked={newCpMandatory}
-                  onChange={(e) => setNewCpMandatory(e.target.checked)}
-                />
-                <span>Mandatory</span>
-              </label>
-              <button
-                type="submit"
-                className="inline-flex h-9 items-center gap-1 rounded-full border border-white/[0.14] px-3 font-mono text-xs text-[#C4F05A] hover:border-[#C4F05A]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add</span>
-              </button>
-            </form>
-          )}
+      {summary && (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            ["Confirmed", summary.total_confirmed],
+            ["Unique Checked In", summary.unique_attendees_checked_in],
+            ["Total Scans", summary.total_scan_records],
+            ["Attendance Rate", `${summary.attendance_rate_pct}%`],
+          ].map(([label, val]) => (
+            <div key={String(label)} className="rounded-xl border border-border bg-surface p-4">
+              <p className="font-mono text-[10px] uppercase text-muted-foreground">
+                {label}
+              </p>
+              <p className="mt-1 font-display text-2xl font-bold text-foreground">
+                {val}
+              </p>
+            </div>
+          ))}
         </div>
       )}
 
-      {/* Feedback Banner */}
-      {lastResult && (
+      {feedback && (
         <div
-          className={`border-l-4 p-4 ${
-            lastResult.status === "CHECKED_IN" ||
-            lastResult.status === "CHECKED_OUT"
-              ? "border-[#C4F05A] bg-[#C4F05A]/10"
-              : lastResult.status === "ALREADY_CHECKED_IN" ||
-                lastResult.status === "ALREADY_CHECKED_OUT"
-              ? "border-[#9878FF] bg-[#9878FF]/10"
-              : "border-red-400 bg-red-500/10"
+          className={`rounded-xl border px-4 py-3 text-xs font-semibold ${
+            feedback.ok
+              ? "border-[#2EC4B6]/50 bg-[#2EC4B6]/10 text-[#2EC4B6]"
+              : "border-[#FF6B6B]/50 bg-[#FF6B6B]/10 text-[#FF6B6B]"
           }`}
         >
-          <p className="font-mono text-xs uppercase tracking-wider text-[#F5F5F0]">
-            {lastResult.status.replaceAll("_", " ")} · {lastResult.time}
-          </p>
-          <p className="mt-1 text-base font-semibold text-[#F5F5F0]">
-            {lastResult.attendee_name
-              ? `${lastResult.attendee_name} (${lastResult.attendee_email})`
-              : lastResult.message}
-          </p>
-          {lastResult.attendee_name && (
-            <p className="mt-0.5 text-xs text-[#92918F]">
-              {lastResult.message}
-              {lastResult.tier_name ? ` · ${lastResult.tier_name}` : ""}
-            </p>
-          )}
+          {feedback.message}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        {/* Live Camera QR Scanner */}
-        <div className="border border-white/10 bg-[#121116] p-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[#C4F05A]">
-              <ScanLine className="h-4 w-4" />
-              <span>
-                Live QR Scanner ({action === "CHECK_IN" ? "In" : "Out"} · Day{" "}
-                {dayNumber})
-              </span>
-            </div>
-            {scannerActive ? (
-              <button
-                type="button"
-                onClick={stopScanner}
-                className="inline-flex items-center gap-1.5 font-mono text-xs text-red-400 hover:underline"
-              >
-                <CameraOff className="h-3.5 w-3.5" />
-                <span>Stop Camera</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={startScanner}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#C4F05A] px-4 text-xs font-semibold text-black hover:bg-[#A5D94B] hover:text-black"
-              >
-                <Camera className="h-3.5 w-3.5 text-black" />
-                <span>Start Camera</span>
-              </button>
-            )}
+      {/* Scanner Desk */}
+      <div className="rounded-xl border border-border bg-surface p-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block font-mono text-[11px] uppercase text-muted-foreground">
+              Active Checkpoint
+            </label>
+            <select
+              value={selectedCpId}
+              onChange={(e) => setSelectedCpId(e.target.value)}
+              className="mt-1.5 h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            >
+              {checkpoints.length === 0 && (
+                <option value="">No checkpoints available</option>
+              )}
+              {checkpoints.map((cp) => (
+                <option key={cp.id} value={cp.id}>
+                  {cp.name} ({cp.checkpoint_type})
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div
-            id="cuebase-qr-reader"
-            className="mt-4 min-h-60 w-full overflow-hidden border border-white/8 bg-[#09090B]"
-          />
+          <div className="flex items-end">
+            <button
+              type="button"
+              onClick={toggleCamera}
+              disabled={!selectedCpId}
+              className="crayon-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#7C3AED] px-5 text-xs font-semibold text-white"
+            >
+              <Camera className="h-4 w-4" />
+              <span>{cameraActive ? "Stop Camera Scanner" : "Start Camera QR Scanner"}</span>
+            </button>
+          </div>
         </div>
 
-        {/* Manual QR / Email Lookup & Recent Scans */}
-        <div className="space-y-6">
-          <form
-            onSubmit={handleManualSubmit}
-            className="border border-white/10 bg-[#121116] p-6"
-          >
-            <label className="block font-mono text-xs uppercase tracking-wider text-[#92918F]">
-              Manual QR Token or Attendee Email
-            </label>
-            <div className="mt-3 flex items-center gap-3">
-              <input
-                type="text"
-                value={manualInput}
-                onChange={(e) => setManualInput(e.target.value)}
-                placeholder="CB-XXXX... or attendee@domain.com"
-                className="w-full border-b border-white/16 bg-transparent pb-2 font-mono text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#C4F05A] px-5 text-xs font-semibold text-black hover:bg-[#A5D94B] hover:text-black"
-              >
-                {action === "CHECK_IN" ? "Check In" : "Check Out"}
-              </button>
-            </div>
-          </form>
+        <div id="cuebase-qr-reader" className={cameraActive ? "mt-4 max-w-sm" : "hidden"} />
 
-          <div className="border-t border-white/8 pt-4">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
-              Recent Scans ({recentScans.length})
-            </p>
-            {recentScans.length === 0 ? (
-              <p className="mt-3 text-xs text-[#92918F]">
-                Live check-in and check-out scans from this session will appear
-                here.
-              </p>
-            ) : (
-              <div className="mt-3 divide-y divide-white/8 border-y border-white/8">
-                {recentScans.map((s, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center justify-between py-2.5 text-xs"
-                  >
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2
-                        className={`h-3.5 w-3.5 ${
-                          s.status === "CHECKED_IN" || s.status === "CHECKED_OUT"
-                            ? "text-[#C4F05A]"
-                            : s.status === "ALREADY_CHECKED_IN" ||
-                              s.status === "ALREADY_CHECKED_OUT"
-                            ? "text-[#9878FF]"
-                            : "text-red-400"
-                        }`}
-                      />
-                      <span className="text-[#F5F5F0]">
-                        {s.attendee_name || s.message}
-                      </span>
-                    </div>
-                    <span className="font-mono text-[#92918F]">{s.time}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+        <form
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            submitQrToken(qrInput);
+          }}
+          className="mt-5 flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-end"
+        >
+          <div className="flex-1">
+            <label className="flex items-center gap-1.5 font-mono text-[11px] uppercase text-muted-foreground">
+              <QrCode className="h-3.5 w-3.5 text-[#7C3AED]" />
+              <span>Manual QR Credential Entry</span>
+            </label>
+            <input
+              type="text"
+              value={qrInput}
+              onChange={(e) => setQrInput(e.target.value)}
+              placeholder="Paste or scan QR token..."
+              className="mt-1.5 h-11 w-full rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground"
+            />
           </div>
+          <button
+            type="submit"
+            disabled={!selectedCpId || !qrInput.trim()}
+            className="h-11 shrink-0 rounded-lg bg-foreground px-6 text-xs font-semibold text-background hover:opacity-90"
+          >
+            Verify &amp; Check In
+          </button>
+        </form>
+      </div>
+
+      {/* Recent Scans */}
+      <div className="rounded-xl border border-border bg-surface p-5">
+        <h2 className="font-display text-base font-bold text-foreground">
+          Recent Check-Ins ({records.length})
+        </h2>
+        <div className="mt-3 divide-y divide-border">
+          {records.length === 0 ? (
+            <p className="py-6 text-center text-xs text-muted-foreground">
+              No attendance scans recorded yet.
+            </p>
+          ) : (
+            records.map((r) => (
+              <div
+                key={r.id}
+                className="flex items-center justify-between py-3 text-xs"
+              >
+                <div>
+                  <p className="font-semibold text-foreground">
+                    {r.attendee_name || "Attendee"}
+                  </p>
+                  <p className="font-mono text-muted-foreground">
+                    {r.checkpoint_name} · {r.method}
+                    {r.attendee_email ? ` · ${r.attendee_email}` : ""}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 font-mono text-[#2EC4B6]">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {r.status}
+                </span>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-function EventCheckinInner() {
+export default function CheckinPage() {
   const params = useParams<{ id: string }>();
   return (
-    <EventWorkspaceShell eventId={params.id}>
-      {({ event, reload }) => <CheckinWorkspace event={event} reload={reload} />}
-    </EventWorkspaceShell>
-  );
-}
-
-export default function EventCheckinPage() {
-  return (
-    <Suspense fallback={<div className="h-40 animate-pulse bg-white/4" />}>
-      <EventCheckinInner />
+    <Suspense fallback={<div className="p-8" />}>
+      <EventWorkspaceShell eventId={params.id}>
+        {({ event, access }) => (
+          <CheckinWorkspaceContent event={event} access={access} />
+        )}
+      </EventWorkspaceShell>
     </Suspense>
   );
 }

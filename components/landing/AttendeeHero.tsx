@@ -1,110 +1,129 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, MapPin, Search } from "lucide-react";
+import {
+  CrayonHeroComposition,
+  CrayonUnderline,
+} from "@/components/crayon/CrayonPrimitives";
 
-const CATEGORIES = [
-  "Tech",
-  "Hackathon",
-  "Workshop",
-  "Design",
-  "Community",
-  "Music",
-  "Business",
+const CATEGORY_LINKS = [
+  { label: "Tech", bg: "bg-[#EDE9FE] dark:bg-[#7C3AED]/25" },
+  { label: "Design", bg: "bg-[#FFE4E0] dark:bg-[#FF6B6B]/25" },
+  { label: "Music", bg: "bg-[#FFEDD5] dark:bg-[#FF8C42]/25" },
+  { label: "Workshop", bg: "bg-[#D1FAE5] dark:bg-[#2EC4B6]/25" },
+  { label: "Community", bg: "bg-[#E0F2FE] dark:bg-[#38BDF8]/25" },
+  { label: "Business", bg: "bg-[#FEF3C7] dark:bg-[#FFD166]/25" },
 ];
 
 export default function AttendeeHero() {
-  const [query, setQuery] = useState("");
   const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [city, setCity] = useState("");
 
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
-    const trimmed = query.trim();
-    router.push(trimmed ? `/events?q=${encodeURIComponent(trimmed)}` : "/events");
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (city.trim()) params.set("location", city.trim());
+    const qs = params.toString();
+    router.push(qs ? `/events?${qs}` : "/events");
   };
 
   return (
-    <section className="relative bg-[#09090B] pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-16">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-1/2 h-72 w-full max-w-200 -translate-x-1/2 rounded-full bg-[#C4F05A]/[0.06] blur-[130px]"
-      />
+    <section className="crayon-paper relative overflow-hidden border-b-2 border-foreground/15 bg-background pt-12 pb-16 sm:pt-16 sm:pb-24">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+        <div className="lg:col-span-7">
+          <p className="font-hand text-xl font-bold text-[#FF6B6B]">
+            Welcome to the community sketchbook
+          </p>
 
-      <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#C4F05A] sm:text-xs">
-          Live Events Near You
-        </p>
+          <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-foreground sm:text-6xl lg:leading-[1.06]">
+            Good things happen when people{" "}
+            <span className="relative inline-block">
+              <span className="relative z-10 text-[#7C3AED] dark:text-[#9878FF]">
+                come together
+              </span>
+              <CrayonUnderline color="#FFD166" className="mt-0.5 h-3" />
+            </span>
+            .
+          </h1>
 
-        <h1 className="mt-4 max-w-4xl text-[40px] leading-[1.03] font-semibold tracking-tight text-[#F5F5F0] sm:mt-5 sm:text-6xl lg:text-[76px] lg:leading-[0.98]">
-          Discover events{" "}
-          <span className="text-[#C4F05A]">worth showing up for.</span>
-        </h1>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Discover events, find your people, and build communities around the things you love.
+          </p>
 
-        <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-[#92918F] sm:mt-6 sm:text-lg">
-          Explore upcoming hackathons, workshops, conferences, and community
-          meetups. Grab free or paid tickets in seconds and keep your passes
-          and certificates in one place.
-        </p>
+          <div className="mt-7 flex flex-wrap items-center gap-4">
+            <Link
+              href="/events"
+              className="crayon-btn inline-flex h-12 items-center gap-2 rounded-lg bg-[#7C3AED] px-6 text-sm font-semibold text-white"
+            >
+              <span>Explore Events</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/dashboard/groups"
+              className="crayon-btn inline-flex h-12 items-center rounded-lg bg-[#FFD166] px-6 text-sm font-semibold text-[#1E1E24]"
+            >
+              Start a Community
+            </Link>
+          </div>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Link
-            href="/events"
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#C4F05A] px-7 text-sm font-semibold text-black transition-colors hover:bg-[#A5D94B] hover:text-black sm:w-auto"
-          >
-            <span>Explore Events</span>
-            <ArrowRight className="h-4 w-4 text-black" />
-          </Link>
-
-          <Link
-            href="/my-events"
-            className="inline-flex h-12 w-full items-center justify-center rounded-full border border-white/[0.14] px-6 text-sm font-medium text-[#F5F5F0] transition-colors hover:border-[#C4F05A] hover:text-[#C4F05A] sm:w-auto"
-          >
-            View My Tickets
-          </Link>
-        </div>
-
-        {/* Search & Swipeable Category Strip */}
-        <div className="mt-12 border-t border-white/8 pt-8">
+          {/* Search Bar */}
           <form
             onSubmit={handleSearch}
-            className="group flex items-center gap-3 border-b border-white/16 pb-3 transition-colors focus-within:border-[#C4F05A]"
+            className="crayon-box-sm mt-8 flex max-w-2xl flex-col gap-2 rounded-xl bg-surface p-2 sm:flex-row sm:items-center"
           >
-            <Search className="h-4 w-4 shrink-0 text-[#92918F]" />
-            <input
-              type="search"
-              enterKeyHint="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by event name, city, or venue..."
-              className="w-full bg-transparent text-base text-[#F5F5F0] placeholder-[#92918F]/60 focus:outline-none sm:text-xl"
-            />
+            <div className="flex flex-1 items-center gap-2 px-3 py-1.5">
+              <Search className="h-4 w-4 shrink-0 text-[#7C3AED]" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search meetups, workshops, topics..."
+                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+              />
+            </div>
+
+            <div className="hidden h-6 w-px bg-border sm:block" />
+
+            <div className="flex items-center gap-2 px-3 py-1.5 sm:w-44">
+              <MapPin className="h-4 w-4 shrink-0 text-[#FF6B6B]" />
+              <input
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="City or Online"
+                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+              />
+            </div>
+
             <button
               type="submit"
-              className="shrink-0 py-1 pl-2 font-mono text-xs uppercase tracking-wider text-[#C4F05A] hover:text-[#A5D94B]"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-foreground px-5 text-xs font-semibold text-background hover:opacity-90"
             >
-              Search →
+              Find
             </button>
           </form>
 
-          <div className="-mx-4 mt-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 whitespace-nowrap [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-            <Link
-              href="/events"
-              className="shrink-0 rounded-full border border-white/16 px-4 py-1.5 font-mono text-xs uppercase tracking-wider text-[#F5F5F0] transition-colors hover:border-[#C4F05A] hover:text-[#C4F05A]"
-            >
-              All
-            </Link>
-            {CATEGORIES.map((category) => (
+          {/* Category links */}
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            {CATEGORY_LINKS.map((cat) => (
               <Link
-                key={category}
-                href={`/events?category=${encodeURIComponent(category)}`}
-                className="shrink-0 rounded-full border border-white/8 px-4 py-1.5 font-mono text-xs uppercase tracking-wider text-[#92918F] transition-colors hover:border-[#C4F05A]/50 hover:text-[#F5F5F0]"
+                key={cat.label}
+                href={`/events?category=${encodeURIComponent(cat.label)}`}
+                className={`rounded-md border border-foreground/20 px-3 py-1 text-xs font-semibold text-foreground transition-transform hover:-translate-y-0.5 ${cat.bg}`}
               >
-                {category}
+                {cat.label}
               </Link>
             ))}
           </div>
+        </div>
+
+        <div className="lg:col-span-5">
+          <CrayonHeroComposition />
         </div>
       </div>
     </section>

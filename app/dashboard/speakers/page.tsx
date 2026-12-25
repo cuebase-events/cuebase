@@ -85,12 +85,12 @@ export default function SpeakersLibraryPage() {
 
   return (
     <div>
-      <div className="flex flex-col justify-between gap-4 border-b border-white/8 pb-6 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C4F05A]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
             Organizer Library
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#F5F5F0]">
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
             Speakers Directory
           </h1>
         </div>
@@ -98,9 +98,9 @@ export default function SpeakersLibraryPage() {
         <button
           type="button"
           onClick={() => setShowForm((prev) => !prev)}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#C4F05A] px-5 text-sm font-semibold text-black hover:bg-[#A5D94B] hover:text-black"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#7C3AED] px-5 text-sm font-semibold text-white hover:bg-[#6D28D9] hover:text-white"
         >
-          <Plus className="h-4 w-4 text-black" />
+          <Plus className="h-4 w-4 text-white" />
           <span>{showForm ? "Cancel" : "Add Speaker"}</span>
         </button>
       </div>
@@ -114,11 +114,11 @@ export default function SpeakersLibraryPage() {
       {showForm && (
         <form
           onSubmit={handleCreate}
-          className="mt-6 space-y-5 border-b border-white/8 pb-8"
+          className="mt-6 space-y-5 border-b border-border pb-8"
         >
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 Full Name *
               </label>
               <input
@@ -127,11 +127,11 @@ export default function SpeakersLibraryPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Dr. Meera Nair"
-                className="mt-2 w-full border-b border-white/16 bg-transparent pb-2 text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
+                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 Role / Title
               </label>
               <input
@@ -139,11 +139,11 @@ export default function SpeakersLibraryPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Principal Engineer"
-                className="mt-2 w-full border-b border-white/16 bg-transparent pb-2 text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
+                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 Organization
               </label>
               <input
@@ -151,11 +151,11 @@ export default function SpeakersLibraryPage() {
                 value={organization}
                 onChange={(e) => setOrganization(e.target.value)}
                 placeholder="Cuebase Labs"
-                className="mt-2 w-full border-b border-white/16 bg-transparent pb-2 text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
+                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 Photo URL
               </label>
               <input
@@ -163,61 +163,61 @@ export default function SpeakersLibraryPage() {
                 value={photoUrl}
                 onChange={(e) => setPhotoUrl(e.target.value)}
                 placeholder="https://..."
-                className="mt-2 w-full border-b border-white/16 bg-transparent pb-2 text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
+                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 LinkedIn URL
               </label>
               <input
                 type="url"
                 value={linkedin}
                 onChange={(e) => setLinkedin(e.target.value)}
-                className="mt-2 w-full border-b border-white/16 bg-transparent pb-2 text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
+                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 X / Twitter URL
               </label>
               <input
                 type="url"
                 value={twitter}
                 onChange={(e) => setTwitter(e.target.value)}
-                className="mt-2 w-full border-b border-white/16 bg-transparent pb-2 text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
+                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+            <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
               Website URL
             </label>
             <input
               type="url"
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
-              className="mt-2 w-full border-b border-white/16 bg-transparent pb-2 text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
+              className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+            <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
               Short Bio
             </label>
             <textarea
               rows={3}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="mt-2 w-full border-b border-white/16 bg-transparent pb-2 text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
+              className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex h-11 items-center justify-center rounded-full bg-[#C4F05A] px-6 text-sm font-semibold text-black hover:bg-[#A5D94B] hover:text-black disabled:opacity-50"
+            className="inline-flex h-11 items-center justify-center rounded-xl bg-[#7C3AED] px-6 text-sm font-semibold text-white hover:bg-[#6D28D9] hover:text-white disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save Speaker"}
           </button>
@@ -225,21 +225,21 @@ export default function SpeakersLibraryPage() {
       )}
 
       {loading ? (
-        <div className="py-10 font-mono text-xs text-[#92918F]">
+        <div className="py-10 font-mono text-xs text-muted-foreground">
           Loading speakers...
         </div>
       ) : speakers.length === 0 ? (
-        <div className="border-b border-white/8 py-14">
-          <p className="text-lg font-medium text-[#F5F5F0]">
+        <div className="border-b border-border py-14">
+          <p className="text-lg font-medium text-foreground">
             No speakers added yet.
           </p>
-          <p className="mt-1 text-sm text-[#92918F]">
+          <p className="mt-1 text-sm text-muted-foreground">
             Build your reusable speaker directory here and attach speakers to
             event sessions.
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-white/8 border-b border-white/8">
+        <div className="divide-y divide-border border-b border-border">
           {speakers.map((sp) => (
             <div
               key={sp.id}
@@ -250,23 +250,23 @@ export default function SpeakersLibraryPage() {
                   <img
                     src={sp.photo_url}
                     alt={sp.name}
-                    className="h-12 w-12 shrink-0 rounded-full object-cover"
+                    className="h-12 w-12 shrink-0 rounded-xl object-cover"
                   />
                 ) : (
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#19181E] font-mono text-sm font-semibold text-[#C4F05A]">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface-elevated font-mono text-sm font-semibold text-[#7C3AED] dark:text-[#9878FF]">
                     {sp.name[0]?.toUpperCase()}
                   </span>
                 )}
                 <div>
-                  <h2 className="text-lg font-semibold text-[#F5F5F0]">
+                  <h2 className="text-lg font-semibold text-foreground">
                     {sp.name}
                   </h2>
-                  <p className="text-xs text-[#92918F]">
+                  <p className="text-xs text-muted-foreground">
                     {sp.title}
                     {sp.organization ? ` · ${sp.organization}` : ""}
                   </p>
                   {sp.bio && (
-                    <p className="mt-2 max-w-2xl text-sm text-[#F5F5F0]/80">
+                    <p className="mt-2 max-w-2xl text-sm text-foreground/80">
                       {sp.bio}
                     </p>
                   )}
@@ -277,7 +277,7 @@ export default function SpeakersLibraryPage() {
                 type="button"
                 onClick={() => handleDelete(sp.id)}
                 aria-label="Delete speaker"
-                className="text-[#92918F] hover:text-red-400"
+                className="text-muted-foreground hover:text-red-400"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
