@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Geist, Geist_Mono, Playfair_Display, Space_Grotesk } from "next/font/google";
+import { Caveat, Geist, Geist_Mono, Playfair_Display, Space_Grotesk } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Providers from "@/components/Providers";
@@ -26,6 +26,12 @@ const playfairDisplay = Playfair_Display({
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-event-display",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const caveat = Caveat({
+  variable: "--font-crayon-hand",
   subsets: ["latin"],
   display: "swap",
 });
@@ -119,8 +125,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#09090B",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FAF8F5" },
+    { media: "(prefers-color-scheme: dark)", color: "#111115" },
+  ],
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({
@@ -131,9 +140,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} ${spaceGrotesk.variable}`}
+      className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} ${spaceGrotesk.variable} ${caveat.variable}`}
+      suppressHydrationWarning
     >
-      <body className="bg-[#09090B] text-[#F5F5F0] antialiased">
+      <body className="bg-background text-foreground antialiased">
         <Providers>
           <Suspense fallback={<div className="h-20" />}>
             <Navbar />

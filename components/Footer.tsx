@@ -1,60 +1,73 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-
-const FOOTER_LINKS = [
-  { label: "Browse Events", href: "/events" },
-  { label: "My Events", href: "/my-events" },
-  { label: "Certificates", href: "/certificates" },
-  { label: "About", href: "/about" },
-];
 
 export default function Footer() {
   return (
-    <footer className="border-t border-white/8 bg-[#09090B] pt-14 pb-12 sm:pt-16">
+    <footer className="crayon-paper border-t-2 border-foreground/15 bg-background py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-10 md:flex-row md:items-start">
-          <div className="max-w-sm">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight text-[#F5F5F0]"
-            >
-              <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#C4F05A]" />
-              <span>Cuebase</span>
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+          <div className="md:col-span-4">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <span className="crayon-box-sm flex h-8 w-8 items-center justify-center rounded-lg bg-[#7C3AED] font-display text-sm font-bold text-white">
+                C
+              </span>
+              <span className="font-display text-xl font-bold tracking-tight text-foreground">
+                cuebase
+              </span>
             </Link>
-            <p className="mt-3 text-sm leading-relaxed text-[#92918F]">
-              Find live events, register for free or paid passes, track your
-              attendance, and access your certificates in one place.
+            <p className="mt-3 max-w-xs text-sm text-muted-foreground">
+              Discover events, find your people, and build communities around the things you love.
+            </p>
+            <p className="mt-4 font-hand text-base font-bold text-[#FF6B6B]">
+              Made for real gatherings.
             </p>
           </div>
 
-          <div className="flex flex-col gap-8 sm:flex-row sm:items-center sm:gap-12">
-            <nav className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:gap-8">
-              {FOOTER_LINKS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="text-sm text-[#92918F] transition-colors hover:text-[#F5F5F0]"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-8">
+            <div>
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
+                Discover
+              </h3>
+              <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                <li><Link href="/events" className="hover:text-foreground">Explore Events</Link></li>
+                <li><Link href="/groups" className="hover:text-foreground">Discover Groups</Link></li>
+                <li><Link href="/pricing" className="hover:text-foreground">Pricing</Link></li>
+                <li><Link href="/about" className="hover:text-foreground">About Cuebase</Link></li>
+              </ul>
+            </div>
 
-            <Link
-              href="/host"
-              className="group inline-flex h-11 items-center justify-center gap-1.5 self-start rounded-full bg-[#C4F05A] px-5 text-sm font-semibold text-black transition-colors hover:bg-[#A5D94B] hover:text-black sm:self-auto"
-            >
-              <span>Host Event</span>
-              <ArrowUpRight className="h-4 w-4 text-black transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </Link>
+            <div>
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
+                Organize
+              </h3>
+              <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                <li><Link href="/dashboard/events/new" className="hover:text-foreground">Create an Event</Link></li>
+                <li><Link href="/dashboard/groups" className="hover:text-foreground">Create a Group</Link></li>
+                <li><Link href="/dashboard/network" className="hover:text-foreground">Network Console</Link></li>
+                <li><Link href="/dashboard" className="hover:text-foreground">Organizer Workspace</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
+                Legal &amp; Support
+              </h3>
+              <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                <li><Link href="/terms" className="hover:text-foreground">Terms and Conditions</Link></li>
+                <li><Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link></li>
+                <li><Link href="/refund-policy" className="hover:text-foreground">Return and Refund Policy</Link></li>
+                <li><Link href="/about#contact" className="hover:text-foreground">Contact</Link></li>
+              </ul>
+            </div>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col justify-between gap-4 border-t border-white/8 pt-6 text-xs text-[#92918F] sm:flex-row sm:items-center">
-          <p className="font-mono">© 2026 Cuebase. All rights reserved.</p>
-          <p className="font-mono text-[#92918F]/80">
-            Built for attendees &amp; live event check-ins
-          </p>
+        <div className="mt-10 flex flex-col justify-between gap-4 border-t border-border pt-6 font-mono text-xs text-muted-foreground sm:flex-row sm:items-center">
+          <span>© 2026 Cuebase.</span>
+          <div className="flex items-center gap-4">
+            <a href="https://github.com" target="_blank" rel="noreferrer" className="hover:text-foreground">GitHub</a>
+            <a href="https://x.com" target="_blank" rel="noreferrer" className="hover:text-foreground">X</a>
+            <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="hover:text-foreground">LinkedIn</a>
+          </div>
         </div>
       </div>
     </footer>

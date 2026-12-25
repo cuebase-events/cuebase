@@ -1,18 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowUpRight, Calendar, CheckCircle2, MapPin } from "lucide-react";
-import { apiFetch, type RegistrationItem } from "@/lib/api";
+import { ArrowUpRight, Calendar, CheckCircle2, XCircle } from "lucide-react";
+import { v1Fetch, type RegistrationOut } from "@/lib/api";
 import { useAuth } from "@/components/Providers";
 
 export default function MyEventsPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const [registrations, setRegistrations] = useState<RegistrationItem[]>([]);
+  const [registrations, setRegistrations] = useState<RegistrationOut[]>([]);
   const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
+
+  const loadRegistrations = useCallback(async () => {
+    setLoading(true);
+    setErr(null);
+    try {
+      const data = await v1Fetch<RegistrationOut[]>("/registrations/me");
+      setRegistrations(data);
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Failed to load registrations");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (authLoading) return;
@@ -20,154 +34,154 @@ export default function MyEventsPage() {
       router.replace("/login?callbackUrl=/my-events");
       return;
     }
+    loadRegistrations();
+  }, [user, authLoading, router, loadRegistrations]);
 
-    let active = true;
-    const load = async () => {
-      setLoading(true);
-      try {
-        const data = await apiFetch<RegistrationItem[]>("/me/registrations");
-        if (active) setRegistrations(data);
-      } catch {
-        if (active) setRegistrations([]);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    load();
-    return () => {
-      active = false;
-    };
-  }, [user, authLoading, router]);
+  const handleCancel = async (reg: RegistrationOut) => {
+    if (!window.confirm(`Cancel registration for "${reg.event_title}"?`)) return;
+    setErr(null);
+    try {
+      await v1Fetch(`/registrations/${reg.id}/cancel`, { method: "POST" });
+      await loadRegistrations();
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Failed to cancel registration");
+    }
+  };
 
-  if (authLoading || loading) {
-    return (
-      <div className="min-h-[calc(100svh-5rem)] bg-[#09090B] px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-5xl space-y-6">
-          <div className="h-8 w-48 animate-pulse bg-white/6" />
-          <div className="h-32 w-full animate-pulse bg-white/4" />
-        </div>
-      </div>
-    );
+  if (authLoading || !user) {
+    return <div className="min-h-[calc(100svh-5rem)] bg-background" />;
   }
 
   return (
-    <div className="min-h-[calc(100svh-5rem)] bg-[#09090B] py-12 sm:py-16">
+    <div className="min-h-[calc(100svh-5rem)] bg-background py-12 sm:py-16">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 border-b border-white/8 pb-8 sm:flex-row sm:items-end">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C4F05A]">
-              Attendee Passes
-            </p>
-            <h1 className="mt-2.5 text-3xl font-semibold tracking-tight text-[#F5F5F0] sm:text-5xl">
-              My Events &amp; QR Passes
-            </h1>
-          </div>
-          <Link
-            href="/events"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#C4F05A] hover:underline"
-          >
-            <span>Browse more events</span>
-            <ArrowUpRight className="h-4 w-4" />
-          </Link>
+        <div className="border-b border-border pb-8">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
+            Attendee Hub
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            My Events &amp; Tickets
+          </h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Present your QR pass at event check-in.
+          </p>
         </div>
 
-        {registrations.length === 0 ? (
-          <div className="mt-10 border-b border-white/8 py-14">
-            <p className="text-lg font-medium text-[#F5F5F0]">
-              You haven&apos;t registered for any events yet.
+        {err && (
+          <div className="mt-6 border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+            {err}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="mt-8 space-y-4">
+            {[1, 2].map((i) => (
+              <div key={i} className="h-32 animate-pulse bg-muted/50" />
+            ))}
+          </div>
+        ) : registrations.length === 0 ? (
+          <div className="py-16 text-center">
+            <p className="text-base font-medium text-foreground">
+              No event registrations yet
             </p>
-            <p className="mt-1 text-sm text-[#92918F]">
-              Once you register for a free or paid event, your live QR pass and
-              checkpoint check-in history will appear here.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Explore upcoming events and reserve your spot.
             </p>
             <Link
               href="/events"
-              className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-[#C4F05A] px-6 text-sm font-semibold text-black hover:bg-[#A5D94B] hover:text-black"
+              className="mt-6 inline-flex h-10 items-center rounded-xl bg-[#7C3AED] px-6 text-xs font-semibold text-white hover:bg-[#6D28D9]"
             >
-              Find an Event
+              Browse Events
             </Link>
           </div>
         ) : (
-          <div className="mt-8 divide-y divide-white/8 border-b border-white/8">
-            {registrations.map((reg) => (
-              <div
-                key={reg.id}
-                className="flex flex-col justify-between gap-8 py-8 md:flex-row md:items-center"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-wider">
-                    <span className="text-[#C4F05A]">
-                      {reg.tier_name || "Free Pass"}
-                    </span>
-                    <span className="text-[#92918F]">•</span>
-                    <span className="text-[#92918F]">{reg.payment_status}</span>
-                  </div>
-
-                  <Link
-                    href={`/events/${reg.event_slug}`}
-                    className="mt-2 block text-2xl font-semibold text-[#F5F5F0] hover:text-[#C4F05A]"
-                  >
-                    {reg.event_title}
-                  </Link>
-
-                  <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#92918F] sm:text-sm">
-                    <span className="inline-flex items-center gap-1.5 font-mono">
-                      <Calendar className="h-3.5 w-3.5" />
-                      {reg.event_end_date && reg.event_end_date !== reg.event_start_date
-                        ? `${reg.event_start_date} → ${reg.event_end_date}`
-                        : reg.event_start_date}{" "}
-                      · {reg.event_start_time}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5" />
-                      {reg.event_venue_name}
-                      {reg.event_city ? `, ${reg.event_city}` : ""}
-                    </span>
-                  </div>
-
-                  {reg.checkins.length > 0 && (
-                    <div className="mt-5 border-t border-white/8 pt-4">
-                      <p className="font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
-                        Checkpoint Attendance
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-4">
-                        {reg.checkins.map((c) => (
-                          <span
-                            key={c.id}
-                            className="inline-flex items-center gap-1.5 font-mono text-xs text-[#C4F05A]"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Day {c.day_number} · {c.checkpoint_name} (In{" "}
-                            {new Date(c.checked_in_at).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                            {c.checked_out_at
-                              ? ` / Out ${new Date(
-                                  c.checked_out_at
-                                ).toLocaleTimeString([], {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}`
-                              : ""}
-                            )
+          <div className="divide-y divide-border border-b border-border">
+            {registrations.map((reg) => {
+              const showQr = reg.status === "CONFIRMED";
+              return (
+                <div
+                  key={reg.id}
+                  className="flex flex-col justify-between gap-6 py-8 sm:flex-row sm:items-center"
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px] uppercase tracking-wider">
+                      <span
+                        className={
+                          reg.status === "CONFIRMED"
+                            ? "text-[#7C3AED] dark:text-[#9878FF]"
+                            : reg.status === "WAITLISTED"
+                              ? "text-amber-300"
+                              : "text-red-400"
+                        }
+                      >
+                        {reg.status}
+                      </span>
+                      <span className="text-muted-foreground/40">·</span>
+                      <span className="text-[#9878FF]">{reg.ticket_name}</span>
+                      {reg.quantity > 1 && (
+                        <>
+                          <span className="text-muted-foreground/40">·</span>
+                          <span className="text-muted-foreground">
+                            Qty {reg.quantity}
                           </span>
-                        ))}
-                      </div>
+                        </>
+                      )}
+                      {reg.checked_in && (
+                        <>
+                          <span className="text-muted-foreground/40">·</span>
+                          <span className="inline-flex items-center gap-1 text-[#7C3AED] dark:text-[#9878FF]">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Checked In
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    <Link
+                      href={`/events/${reg.event_slug}`}
+                      className="inline-flex items-center gap-1.5 text-xl font-semibold text-foreground hover:text-[#7C3AED] dark:text-[#9878FF]"
+                    >
+                      <span>{reg.event_title}</span>
+                      <ArrowUpRight className="h-4 w-4" />
+                    </Link>
+
+                    {reg.event_start_at && (
+                      <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+                        <Calendar className="h-3.5 w-3.5" />
+                        {new Date(reg.event_start_at).toLocaleString("en-IN", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </p>
+                    )}
+
+                    {(reg.status === "CONFIRMED" ||
+                      reg.status === "WAITLISTED") &&
+                      !reg.checked_in && (
+                        <div className="pt-2">
+                          <button
+                            type="button"
+                            onClick={() => handleCancel(reg)}
+                            className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground hover:text-red-400"
+                          >
+                            <XCircle className="h-3.5 w-3.5" />
+                            <span>Cancel Registration</span>
+                          </button>
+                        </div>
+                      )}
+                  </div>
+
+                  {showQr && (
+                    <div className="flex shrink-0 flex-col items-center gap-2 rounded-xl border border-border bg-white p-3">
+                      <QRCodeSVG value={reg.qr_code_token} size={112} />
+                      <span className="font-mono text-[10px] tracking-wider text-white/70">
+                        TICKET PASS
+                      </span>
                     </div>
                   )}
                 </div>
-
-                <div className="flex shrink-0 flex-col items-center border border-white/10 bg-[#121116] p-4">
-                  <div className="bg-white p-2.5">
-                    <QRCodeSVG value={reg.qr_token} size={132} />
-                  </div>
-                  <p className="mt-2.5 font-mono text-[11px] tracking-wider text-[#92918F]">
-                    {reg.qr_token}
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

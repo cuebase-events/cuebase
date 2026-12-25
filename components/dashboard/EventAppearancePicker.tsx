@@ -45,12 +45,12 @@ export default function EventAppearancePicker({
   previewTitle = "Your Event Title",
 }: EventAppearancePickerProps) {
   return (
-    <div className="space-y-6 border-t border-white/8 pt-6">
+    <div className="space-y-6 border-t border-border pt-6">
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C4F05A]">
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
           Public Page Customization
         </p>
-        <p className="mt-1 text-xs text-[#92918F]">
+        <p className="mt-1 text-xs text-muted-foreground">
           Customize background color, pattern overlay, and event thumbnail
           style.
         </p>
@@ -58,7 +58,7 @@ export default function EventAppearancePicker({
 
       {/* Background Theme Presets */}
       <div>
-        <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+        <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
           Page Background Theme
         </label>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -71,15 +71,15 @@ export default function EventAppearancePicker({
                 onClick={() => onThemeChange(t.id)}
                 className={`flex items-center gap-3 border p-3 text-left transition-colors ${
                   active
-                    ? "border-[#C4F05A] bg-white/[0.03]"
-                    : "border-white/10 hover:border-white/25"
+                    ? "border-[#7C3AED] bg-muted/50"
+                    : "border-border hover:border-white/25"
                 }`}
               >
                 <span
-                  className="h-5 w-5 shrink-0 rounded-full border border-white/20"
+                  className="h-5 w-5 shrink-0 rounded-xl border border-white/20"
                   style={{ backgroundColor: t.swatchHex }}
                 />
-                <span className="truncate text-xs font-medium text-[#F5F5F0]">
+                <span className="truncate text-xs font-medium text-foreground">
                   {t.name}
                 </span>
               </button>
@@ -90,7 +90,7 @@ export default function EventAppearancePicker({
 
       {/* Background Pattern Overlay */}
       <div>
-        <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+        <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
           Background Pattern Overlay
         </label>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -103,18 +103,18 @@ export default function EventAppearancePicker({
                 onClick={() => onBgPatternChange(pat.id)}
                 className={`flex items-center gap-3 border p-3 text-left transition-colors ${
                   active
-                    ? "border-[#C4F05A] bg-white/[0.03]"
-                    : "border-white/10 hover:border-white/25"
+                    ? "border-[#7C3AED] bg-muted/50"
+                    : "border-border hover:border-white/25"
                 }`}
               >
                 <span
-                  className="h-6 w-6 shrink-0 border border-white/15 bg-[#09090B]"
+                  className="h-6 w-6 shrink-0 border border-white/15 bg-background"
                   style={{
                     backgroundImage: pat.backgroundImage,
                     backgroundSize: pat.backgroundSize,
                   }}
                 />
-                <span className="truncate text-xs font-medium text-[#F5F5F0]">
+                <span className="truncate text-xs font-medium text-foreground">
                   {pat.name}
                 </span>
               </button>
@@ -126,7 +126,7 @@ export default function EventAppearancePicker({
       {/* Page UI Format */}
       {onLayoutFormatChange && (
         <div>
-          <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+          <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
             Page UI Format
           </label>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -139,14 +139,14 @@ export default function EventAppearancePicker({
                   onClick={() => onLayoutFormatChange(fmt.id)}
                   className={`border p-3.5 text-left transition-colors ${
                     active
-                      ? "border-[#C4F05A] bg-white/[0.03]"
-                      : "border-white/10 hover:border-white/25"
+                      ? "border-[#7C3AED] bg-muted/50"
+                      : "border-border hover:border-white/25"
                   }`}
                 >
-                  <p className="text-xs font-semibold text-[#F5F5F0]">
+                  <p className="text-xs font-semibold text-foreground">
                     {fmt.name}
                   </p>
-                  <p className="mt-1 text-[11px] text-[#92918F]">
+                  <p className="mt-1 text-[11px] text-muted-foreground">
                     {fmt.description}
                   </p>
                 </button>
@@ -159,7 +159,7 @@ export default function EventAppearancePicker({
       {/* Typography / Font Preset */}
       {onFontPresetChange && (
         <div>
-          <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+          <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
             Page Typography
           </label>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -172,17 +172,17 @@ export default function EventAppearancePicker({
                   onClick={() => onFontPresetChange(f.id)}
                   className={`border p-3 text-left transition-colors ${
                     active
-                      ? "border-[#C4F05A] bg-white/[0.03]"
-                      : "border-white/10 hover:border-white/25"
+                      ? "border-[#7C3AED] bg-muted/50"
+                      : "border-border hover:border-white/25"
                   }`}
                 >
                   <p
-                    className="text-sm font-semibold text-[#F5F5F0]"
+                    className="text-sm font-semibold text-foreground"
                     style={{ fontFamily: f.fontFamily }}
                   >
                     {f.name}
                   </p>
-                  <p className="mt-1 text-[10px] text-[#92918F]">{f.sample}</p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">{f.sample}</p>
                 </button>
               );
             })}
@@ -192,7 +192,7 @@ export default function EventAppearancePicker({
 
       {/* Thumbnail Presets */}
       <div>
-        <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+        <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
           Event Thumbnail Preset
         </label>
         <div className="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-8">
@@ -218,7 +218,7 @@ export default function EventAppearancePicker({
                   title={p.name}
                   className="aspect-square w-full"
                 />
-                <p className="mt-1.5 truncate font-mono text-[10px] text-[#92918F]">
+                <p className="mt-1.5 truncate font-mono text-[10px] text-muted-foreground">
                   {p.name}
                 </p>
               </button>
@@ -229,7 +229,7 @@ export default function EventAppearancePicker({
 
       {/* Custom Thumbnail URL Override */}
       <div>
-        <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+        <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
           Or Custom Thumbnail Image URL (optional)
         </label>
         <input
@@ -237,19 +237,19 @@ export default function EventAppearancePicker({
           value={thumbnailUrl}
           onChange={(e) => onThumbnailUrlChange(e.target.value)}
           placeholder="https://images.unsplash.com/..."
-          className="mt-2 w-full border-b border-white/16 bg-transparent pb-2 text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
+          className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
         />
       </div>
 
       {/* Overlay Event Details Toggle */}
-      <div className="flex items-center justify-between gap-4 border border-white/10 bg-[#121116] p-4">
+      <div className="flex items-center justify-between gap-4 border-t border-border pt-5">
         <div>
-          <p className="text-sm font-medium text-[#F5F5F0]">
+          <p className="text-sm font-medium text-foreground">
             Show event details over thumbnail
           </p>
-          <p className="mt-0.5 text-xs text-[#92918F]">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Overlay title, date, and venue on the bottom of{" "}
-            <span className="text-[#F5F5F0]">{previewTitle}</span>&apos;s poster.
+            <span className="text-foreground">{previewTitle}</span>&apos;s poster.
           </p>
         </div>
         <button
@@ -259,12 +259,12 @@ export default function EventAppearancePicker({
           onClick={() =>
             onShowDetailsOverThumbnailChange(!showDetailsOverThumbnail)
           }
-          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-            showDetailsOverThumbnail ? "bg-[#C4F05A]" : "bg-white/15"
+          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-xl transition-colors ${
+            showDetailsOverThumbnail ? "bg-[#7C3AED]" : "bg-white/15"
           }`}
         >
           <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-black transition-transform ${
+            className={`inline-block h-4 w-4 transform rounded-xl bg-black transition-transform ${
               showDetailsOverThumbnail ? "translate-x-6" : "translate-x-1"
             }`}
           />

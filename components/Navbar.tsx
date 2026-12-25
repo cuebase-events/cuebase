@@ -1,328 +1,317 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect, useRef } from "react";
 import {
-  Menu,
-  X,
-  ArrowUpRight,
-  LogOut,
-  Ticket,
-  Award,
+  Bell,
+  ChevronDown,
   LayoutDashboard,
+  LogOut,
+  Menu,
+  Moon,
+  Plus,
+  Settings,
+  Sun,
+  Ticket,
+  User,
+  X,
 } from "lucide-react";
-import { useAuth } from "@/components/Providers";
+import { useAuth, useTheme } from "@/components/Providers";
 
 const NAV_LINKS = [
-  { label: "Browse Events", href: "/events" },
-  { label: "Groups", href: "/groups" },
-  { label: "My Events", href: "/my-events" },
-  { label: "Certificates", href: "/certificates" },
-  { label: "About", href: "/about" },
+  { label: "Explore", href: "/events" },
+  { label: "Communities", href: "/groups" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "Create Group", href: "/dashboard/groups" },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, signOut } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
-  const [mounted, setMounted] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16);
-    onScroll();
+    const onScroll = () => setScrolled(window.scrollY > 12);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
-    setMobileOpen(false);
-    setProfileOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setProfileOpen(false);
+    const onOutside = (e: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
+        setMenuOpen(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
   }, []);
 
   const initials =
-    user?.displayName
-      ?.split(" ")
-      .map((n) => n[0])
-      .slice(0, 2)
+    (user?.displayName || user?.email || "C")
+      .split(" ")
+      .map((p) => p[0])
       .join("")
-      .toUpperCase() ||
-    user?.email?.[0]?.toUpperCase() ||
-    "U";
-
-  const handleSignOut = async () => {
-    await signOut();
-    setProfileOpen(false);
-    router.push("/");
-  };
+      .slice(0, 2)
+      .toUpperCase() || "C";
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full transition-all duration-300 ${
-        scrolled || mobileOpen
-          ? "border-b border-white/8 bg-[#09090B]/85 backdrop-blur-xl"
-          : "border-b border-transparent bg-transparent"
+      className={`sticky top-0 z-40 border-b transition-colors duration-200 ${
+        scrolled
+          ? "border-border bg-background/90 backdrop-blur-md"
+          : "border-border/70 bg-background/80 backdrop-blur-sm"
       }`}
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-10">
-          <Link
-            href="/"
-            className="group flex items-center gap-2.5 text-lg font-semibold tracking-tight text-[#F5F5F0]"
+        {/* Brand */}
+        <Link href="/" className="group flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#7C3AED] font-display text-base font-bold text-white transition-transform duration-200 group-hover:-rotate-3">
+            C
+          </span>
+          <span className="font-display text-xl font-bold tracking-tight text-foreground">
+            cuebase
+          </span>
+        </Link>
+
+        {/* Desktop Nav */}
+        <nav className="hidden items-center gap-7 md:flex">
+          {NAV_LINKS.map((item) => {
+            const active = pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`text-sm font-medium transition-colors ${
+                  active
+                    ? "text-[#7C3AED] dark:text-[#9878FF]"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Right Actions */}
+        <div className="hidden items-center gap-3 md:flex">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:text-foreground"
           >
-            <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#C4F05A] transition-transform duration-300 group-hover:rotate-45" />
-            <span>Cuebase</span>
+            {mounted && theme === "dark" ? (
+              <Sun className="h-4 w-4 text-[#FACC15]" />
+            ) : (
+              <Moon className="h-4 w-4 text-[#7C3AED]" />
+            )}
+          </button>
+
+          <Link
+            href="/dashboard/events/new"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#FF6B5B] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#f25a49]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Host Event</span>
           </Link>
 
-          <nav className="hidden items-center gap-7 md:flex">
-            {NAV_LINKS.map((item) => {
-              const isActive =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`relative py-1 text-sm transition-colors ${
-                    isActive
-                      ? "font-medium text-[#F5F5F0]"
-                      : "text-[#92918F] hover:text-[#F5F5F0]"
-                  }`}
-                >
-                  {item.label}
-                  {isActive && (
-                    <span className="absolute inset-x-0 -bottom-1 h-0.5 bg-[#C4F05A]" />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="hidden items-center gap-5 md:flex">
           {!mounted || loading ? (
-            <div className="h-9 w-24 animate-pulse rounded-full bg-white/6" />
+            <div className="h-9 w-24 animate-pulse rounded-lg bg-muted" />
           ) : user ? (
-            <div className="relative" ref={dropdownRef}>
-              <button
-                type="button"
-                onClick={() => setProfileOpen((prev) => !prev)}
-                aria-expanded={profileOpen}
-                aria-label="Account menu"
-                className="flex items-center gap-2.5 rounded-full border border-white/10 bg-[#121116] py-1 pr-3.5 pl-1.5 text-sm text-[#F5F5F0] transition-colors hover:border-[#C4F05A]/40"
+            <div className="flex items-center gap-2" ref={dropdownRef}>
+              <Link
+                href="/notifications"
+                aria-label="Notifications"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:text-foreground"
               >
-                {user.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt={user.displayName || "User avatar"}
-                    className="h-7 w-7 rounded-full object-cover"
-                  />
-                ) : (
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#C4F05A] font-mono text-xs font-semibold text-black">
+                <Bell className="h-4 w-4" />
+              </Link>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((o) => !o)}
+                  className="flex h-9 items-center gap-2 rounded-lg border border-border bg-surface py-1 pr-3 pl-1.5 text-xs font-medium text-foreground transition-colors hover:border-[#7C3AED]/50"
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#7C3AED] font-mono text-[11px] font-semibold text-white">
                     {initials}
                   </span>
-                )}
-                <span className="max-w-30 truncate text-xs font-medium">
-                  {user.displayName?.split(" ")[0] || user.email?.split("@")[0] || "Account"}
-                </span>
-              </button>
+                  <span className="max-w-[110px] truncate">
+                    {user.displayName || user.email}
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                </button>
 
-              {profileOpen && (
-                <div className="absolute right-0 mt-2.5 w-56 border border-white/10 bg-[#121116] py-2">
-                  <div className="border-b border-white/8 px-4 py-2.5">
-                    <p className="truncate text-sm font-medium text-[#F5F5F0]">
-                      {user.displayName || "Member"}
-                    </p>
-                    {user.email && (
-                      <p className="truncate font-mono text-[11px] text-[#92918F]">
-                        {user.email}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="py-1">
+                {menuOpen && (
+                  <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-border bg-surface p-1.5 shadow-xl">
                     <Link
                       href="/my-events"
-                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#F5F5F0] transition-colors hover:bg-white/4 hover:text-[#C4F05A]"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-foreground hover:bg-muted"
                     >
-                      <Ticket className="h-4 w-4 text-[#92918F]" />
-                      <span>My Events</span>
-                    </Link>
-                    <Link
-                      href="/certificates"
-                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#F5F5F0] transition-colors hover:bg-white/4 hover:text-[#C4F05A]"
-                    >
-                      <Award className="h-4 w-4 text-[#92918F]" />
-                      <span>Certificates</span>
+                      <Ticket className="h-4 w-4 text-[#7C3AED]" />
+                      <span>My Events &amp; Tickets</span>
                     </Link>
                     <Link
                       href="/dashboard"
-                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#F5F5F0] transition-colors hover:bg-white/4 hover:text-[#C4F05A]"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-foreground hover:bg-muted"
                     >
-                      <LayoutDashboard className="h-4 w-4 text-[#92918F]" />
-                      <span>Dashboard</span>
+                      <LayoutDashboard className="h-4 w-4 text-[#FF6B5B]" />
+                      <span>Organizer Console</span>
                     </Link>
-                  </div>
-
-                  <div className="border-t border-white/8 pt-1">
+                    {user.username && (
+                      <Link
+                        href={`/u/${user.username}`}
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-foreground hover:bg-muted"
+                      >
+                        <User className="h-4 w-4 text-[#34D399]" />
+                        <span>Public Profile</span>
+                      </Link>
+                    )}
+                    <Link
+                      href="/settings"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-foreground hover:bg-muted"
+                    >
+                      <Settings className="h-4 w-4 text-[#38BDF8]" />
+                      <span>Settings &amp; Passkeys</span>
+                    </Link>
+                    <div className="my-1 border-t border-border" />
                     <button
                       type="button"
-                      onClick={handleSignOut}
-                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-[#92918F] transition-colors hover:bg-white/4 hover:text-[#F5F5F0]"
+                      onClick={async () => {
+                        setMenuOpen(false);
+                        await signOut();
+                        router.push("/");
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-red-500 hover:bg-red-500/10"
                     >
                       <LogOut className="h-4 w-4" />
                       <span>Sign out</span>
                     </button>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           ) : (
             <Link
               href="/login"
-              className="text-sm font-medium text-[#92918F] transition-colors hover:text-[#F5F5F0]"
+              className="inline-flex h-10 items-center rounded-lg border border-border bg-surface px-5 text-xs font-semibold text-foreground transition-colors hover:border-[#7C3AED]"
             >
               Sign in
             </Link>
           )}
-
-          <Link
-            href={user ? "/dashboard" : "/host"}
-            className="group inline-flex items-center gap-1.5 rounded-full bg-[#C4F05A] px-5 py-2.5 text-sm font-semibold text-black transition-all hover:bg-[#A5D94B] hover:text-black"
-          >
-            <span>Host Event</span>
-            <ArrowUpRight className="h-4 w-4 text-black transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </Link>
         </div>
 
-        <div className="flex items-center gap-3 md:hidden">
-          {mounted && !loading && user && (
-            <Link href="/my-events" aria-label="My Events">
-              {user.photoURL ? (
-                <img
-                  src={user.photoURL}
-                  alt={user.displayName || "User avatar"}
-                  className="h-8 w-8 rounded-full border border-white/[0.14] object-cover"
-                />
-              ) : (
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#C4F05A] font-mono text-xs font-semibold text-black">
-                  {initials}
-                </span>
-              )}
-            </Link>
-          )}
-
+        {/* Mobile Menu Toggle */}
+        <div className="flex items-center gap-2 md:hidden">
           <button
             type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileOpen}
-            className="inline-flex h-10 w-10 items-center justify-center text-[#F5F5F0] transition-colors hover:text-[#C4F05A]"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface"
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {theme === "dark" ? (
+              <Sun className="h-4 w-4 text-[#FACC15]" />
+            ) : (
+              <Moon className="h-4 w-4 text-[#7C3AED]" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-label="Open menu"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-foreground"
+          >
+            {mobileOpen ? (
+              <X className="h-4 w-4" />
+            ) : (
+              <Menu className="h-4 w-4" />
+            )}
           </button>
         </div>
       </div>
 
+      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-white/8 bg-[#09090B] px-4 pt-6 pb-8 md:hidden">
-          {user && (
-            <div className="mb-6 flex items-center gap-3 border-b border-white/8 pb-5">
-              {user.photoURL ? (
-                <img
-                  src={user.photoURL}
-                  alt={user.displayName || "User avatar"}
-                  className="h-10 w-10 rounded-full object-cover"
-                />
-              ) : (
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C4F05A] font-mono text-sm font-semibold text-black">
-                  {initials}
-                </span>
-              )}
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-[#F5F5F0]">
-                  {user.displayName || "Member"}
-                </p>
-                {user.email && (
-                  <p className="truncate font-mono text-xs text-[#92918F]">
-                    {user.email}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          <nav className="flex flex-col space-y-5">
-            {NAV_LINKS.map((item) => {
-              const isActive =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`text-lg font-medium transition-colors ${
-                    isActive
-                      ? "text-[#C4F05A]"
-                      : "text-[#F5F5F0] hover:text-[#C4F05A]"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-            {user && (
+        <div className="border-t border-border bg-background px-4 py-5 md:hidden">
+          <div className="flex flex-col gap-3">
+            {NAV_LINKS.map((item) => (
               <Link
-                href="/dashboard"
-                className={`text-lg font-medium transition-colors ${
-                  pathname.startsWith("/dashboard")
-                    ? "text-[#C4F05A]"
-                    : "text-[#F5F5F0] hover:text-[#C4F05A]"
-                }`}
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className="py-1.5 text-base font-medium text-foreground"
               >
-                Dashboard
+                {item.label}
               </Link>
-            )}
-          </nav>
-
-          <div className="mt-8 flex flex-col gap-3 border-t border-white/8 pt-6">
+            ))}
             <Link
-              href={user ? "/dashboard" : "/host"}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#C4F05A] text-sm font-semibold text-black transition-colors hover:bg-[#A5D94B] hover:text-black"
+              href="/dashboard/events/new"
+              onClick={() => setMobileOpen(false)}
+              className="mt-2 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#FF6B5B] px-5 text-sm font-semibold text-white"
             >
+              <Plus className="h-4 w-4" />
               <span>Host Event</span>
-              <ArrowUpRight className="h-4 w-4 text-black" />
             </Link>
-
-            {!mounted || loading ? null : user ? (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="py-2.5 text-center text-sm font-medium text-[#92918F] transition-colors hover:text-[#F5F5F0]"
-              >
-                Sign out
-              </button>
+            {user ? (
+              <>
+                <Link
+                  href="/my-events"
+                  onClick={() => setMobileOpen(false)}
+                  className="py-1.5 text-sm text-muted-foreground"
+                >
+                  My Events &amp; Tickets
+                </Link>
+                <Link
+                  href="/dashboard"
+                  onClick={() => setMobileOpen(false)}
+                  className="py-1.5 text-sm text-muted-foreground"
+                >
+                  Organizer Console
+                </Link>
+                <Link
+                  href="/settings"
+                  onClick={() => setMobileOpen(false)}
+                  className="py-1.5 text-sm text-muted-foreground"
+                >
+                  Settings &amp; Passkeys
+                </Link>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setMobileOpen(false);
+                    await signOut();
+                    router.push("/");
+                  }}
+                  className="py-1.5 text-left text-sm text-red-500"
+                >
+                  Sign out
+                </button>
+              </>
             ) : (
               <Link
                 href="/login"
-                className="py-2.5 text-center text-sm font-medium text-[#92918F] transition-colors hover:text-[#F5F5F0]"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-border bg-surface text-sm font-semibold text-foreground"
               >
                 Sign in
               </Link>

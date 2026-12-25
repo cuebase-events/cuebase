@@ -26,7 +26,7 @@ export default function EventThumbnail({
 
   return (
     <div
-      className={`relative overflow-hidden border border-white/10 ${className}`}
+      className={`relative overflow-hidden border border-border ${className}`}
       style={{ backgroundColor: imageUrl ? "#121116" : p.bg }}
     >
       {imageUrl ? (
@@ -129,15 +129,15 @@ export default function EventThumbnail({
       {overlayDetails && (
         <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/90 via-black/45 to-transparent p-5">
           {overlayDetails.category && (
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#C4F05A]">
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
               {overlayDetails.category}
             </span>
           )}
-          <p className="mt-1 line-clamp-2 text-lg font-semibold leading-snug text-[#F5F5F0]">
+          <p className="mt-1 line-clamp-2 text-lg font-semibold leading-snug text-foreground">
             {overlayDetails.title}
           </p>
           {(overlayDetails.dateLabel || overlayDetails.venueLabel) && (
-            <p className="mt-1.5 truncate font-mono text-[11px] text-[#F5F5F0]/80">
+            <p className="mt-1.5 truncate font-mono text-[11px] text-foreground/80">
               {[overlayDetails.dateLabel, overlayDetails.venueLabel]
                 .filter(Boolean)
                 .join(" · ")}

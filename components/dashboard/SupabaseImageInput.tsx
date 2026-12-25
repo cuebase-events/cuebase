@@ -1,23 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { Upload } from "lucide-react";
-import { uploadImageToSupabase } from "@/lib/api";
+import { Trash2, Upload } from "lucide-react";
+import { uploadImageToSupabase, v1Fetch } from "@/lib/api";
 
 interface SupabaseImageInputProps {
   label: string;
   value: string;
   onChange: (url: string) => void;
-  folder: string;
+  entityType?: "USER" | "GROUP" | "NETWORK" | "EVENT";
+  assetKind?: "avatar" | "banner" | "logo" | "cover" | "gallery" | "speaker" | "sponsor";
+  entityId?: string;
 }
 
 export default function SupabaseImageInput({
   label,
   value,
   onChange,
-  folder,
+  entityType = "USER",
+  assetKind = "avatar",
+  entityId,
 }: SupabaseImageInputProps) {
   const [uploading, setUploading] = useState(false);
+  const [objectPath, setObjectPath] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const handleFile = async (file: File | undefined) => {
@@ -25,8 +31,9 @@ export default function SupabaseImageInput({
     setUploading(true);
     setErr(null);
     try {
-      const url = await uploadImageToSupabase(file, folder);
-      onChange(url);
+      const res = await uploadImageToSupabase(file, entityType, assetKind, entityId);
+      setObjectPath(res.object_path);
+      onChange(res.url);
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -34,37 +41,78 @@ export default function SupabaseImageInput({
     }
   };
 
+  const handleRemove = async () => {
+    if (objectPath) {
+      await v1Fetch("/storage/object", {
+        method: "DELETE",
+        body: JSON.stringify({ object_path: objectPath }),
+      }).catch(() => {});
+      setObjectPath(null);
+    }
+    onChange("");
+  };
+
   return (
     <div>
-      <label className="block font-mono text-[11px] uppercase tracking-wider text-[#92918F]">
+      <label className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </label>
-      <div className="mt-2 flex items-center gap-3">
+
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          handleFile(e.dataTransfer.files?.[0]);
+        }}
+        className={`mt-2 flex flex-col gap-3 rounded-xl border-2 border-dashed p-3 transition-colors sm:flex-row sm:items-center ${
+          dragging ? "border-[#7C3AED] bg-[#EDE9FE]/30" : "border-border bg-background"
+        }`}
+      >
         <input
           type="url"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="https://... or upload to Supabase"
-          className="w-full border-b border-white/16 bg-transparent pb-2 text-sm text-[#F5F5F0] focus:border-[#C4F05A] focus:outline-none"
+          placeholder="Paste image URL or drop file here..."
+          className="w-full bg-transparent text-sm text-foreground focus:outline-none"
         />
-        <label className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.14] px-3.5 font-mono text-xs text-[#C4F05A] hover:border-[#C4F05A]">
-          <Upload className="h-3.5 w-3.5" />
-          <span>{uploading ? "Uploading..." : "Upload"}</span>
-          <input
-            type="file"
-            accept="image/*"
-            disabled={uploading}
-            onChange={(e) => handleFile(e.target.files?.[0])}
-            className="hidden"
-          />
-        </label>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <label className="crayon-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-surface px-3 font-mono text-xs font-semibold text-foreground">
+            <Upload className="h-3.5 w-3.5 text-[#7C3AED]" />
+            <span>{uploading ? "Uploading..." : "Upload"}</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              disabled={uploading}
+              onChange={(e) => handleFile(e.target.files?.[0])}
+              className="hidden"
+            />
+          </label>
+
+          {value && (
+            <button
+              type="button"
+              onClick={handleRemove}
+              title="Remove image"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:border-[#FF6B6B] hover:text-[#FF6B6B]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
-      {err && <p className="mt-1 text-xs text-red-400">{err}</p>}
+
+      {err && <p className="mt-1.5 text-xs font-medium text-[#FF6B6B]">{err}</p>}
       {value && (
         <img
           src={value}
           alt={label}
-          className="mt-2 h-14 w-24 border border-white/10 object-cover"
+          className="crayon-box-sm mt-3 h-20 w-36 rounded-lg object-cover"
         />
       )}
     </div>
