@@ -2,6 +2,38 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { PublicEvent } from "@/components/landing/UpcomingEventsSection";
 import type { EventOut, GroupOut, PaginatedResponse } from "@/lib/api";
 
+export interface PublicOrganization {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  brand_color: string;
+  group_ids: string[];
+  groups: {
+    id: string;
+    name: string;
+    slug: string;
+    location: string;
+    members_count: number;
+  }[];
+}
+
+export async function getCachedPublicNetworks(): Promise<PublicOrganization[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public-networks");
+
+  try {
+    const baseUrl =
+      process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    const res = await fetch(`${baseUrl}/api/v1/organizations?limit=4`);
+    if (!res.ok) return [];
+    return (await res.json()) as PublicOrganization[];
+  } catch {
+    return [];
+  }
+}
+
 export async function getCachedPublicGroups(): Promise<GroupOut[]> {
   "use cache";
   cacheLife("minutes");

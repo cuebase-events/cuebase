@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, BarChart3 } from "lucide-react";
+import { ArrowLeft, ChartBar } from "@phosphor-icons/react";
 import { v1Fetch } from "@/lib/api";
 
 interface EventAnalyticsOut {
@@ -51,7 +51,7 @@ function AnalyticsContent() {
 
       <div className="mt-6 border-b border-border pb-6">
         <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
-          <BarChart3 className="h-3.5 w-3.5" />
+          <ChartBar size={14} />
           <span>Event Analytics</span>
         </p>
         <h1 className="mt-2 font-display text-3xl font-bold text-foreground">

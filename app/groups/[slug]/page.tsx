@@ -5,15 +5,15 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  Calendar,
-  ExternalLink,
+  ArrowUpRight,
+  CalendarBlank,
+  Gear,
   Lock,
   MapPin,
-  Settings,
   ShieldCheck,
   UserCheck,
-  Users,
-} from "lucide-react";
+  UsersThree,
+} from "@phosphor-icons/react";
 import { useAuth } from "@/components/Providers";
 import { ApiError, v1Fetch, type GroupOut } from "@/lib/api";
 
@@ -199,7 +199,7 @@ function GroupDetailContent() {
 
               <div className="mt-3 flex flex-wrap items-center gap-4 font-mono text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5" />
+                  <UsersThree size={14} />
                   {group.members_count}{" "}
                   {group.members_count === 1 ? "member" : "members"}
                 </span>
@@ -219,7 +219,7 @@ function GroupDetailContent() {
                 href={`/dashboard/groups?manage=${group.id}`}
                 className="inline-flex h-10 items-center gap-2 border border-border px-4 font-mono text-xs uppercase tracking-wider text-foreground hover:border-[#7C3AED] hover:text-[#7C3AED] dark:text-[#9878FF]"
               >
-                <Settings className="h-3.5 w-3.5" />
+                <Gear size={14} />
                 <span>Manage Group</span>
               </Link>
             )}
@@ -372,7 +372,7 @@ function GroupDetailContent() {
                 )}
               </div>
               <div className="mt-4 flex items-center gap-3 border border-border bg-surface/60 px-4 py-6 text-sm text-muted-foreground">
-                <Calendar className="h-4 w-4 shrink-0" />
+                <CalendarBlank size={16} className="shrink-0" />
                 <span>No upcoming events scheduled yet.</span>
               </div>
             </section>
@@ -419,7 +419,7 @@ function GroupDetailContent() {
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 text-foreground hover:text-[#7C3AED] dark:text-[#9878FF]"
                       >
-                        <ExternalLink className="h-3.5 w-3.5" />
+                        <ArrowUpRight size={14} />
                         <span>Website</span>
                       </a>
                     </li>
@@ -432,7 +432,7 @@ function GroupDetailContent() {
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 capitalize text-muted-foreground hover:text-[#7C3AED] dark:text-[#9878FF]"
                       >
-                        <ExternalLink className="h-3.5 w-3.5" />
+                        <ArrowUpRight size={14} />
                         <span>{k}</span>
                       </a>
                     </li>

@@ -3,9 +3,13 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-event-display), var(--font-geist-sans);
-  --font-serif: var(--font-event-serif), serif;
-  --font-hand: var(--font-crayon-hand), cursive;
+
+  --color-charcoal: #18181b;
+  --color-canvas: #f3f4f6;
+  --color-card: #ffffff;
+  --color-hairline: #e5e7eb;
+  --color-lime: #d4f65b;
+  --color-lavender: #b7b1f2;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -17,70 +21,26 @@
   --color-border: var(--border);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
-
-  --color-purple: var(--accent-purple);
-  --color-coral: var(--accent-coral);
-  --color-tangerine: var(--accent-tangerine);
-  --color-sunshine: var(--accent-sunshine);
-  --color-mint: var(--accent-mint);
-  --color-sky: var(--accent-sky);
-  --color-lavender: var(--accent-lavender);
 }
 
 :root {
   color-scheme: light;
-  --radius: 0.75rem;
+  --radius: 1.5rem;
 
-  /* Warm Cream & Paper White */
-  --background: #fbf9f4;
-  --foreground: #1e1e24;
+  /* Dark Frame + Light Bento Canvas */
+  --background: #f3f4f6;
+  --foreground: #18181b;
   --surface: #ffffff;
-  --surface-elevated: #f3efe6;
-  --muted: #efeae0;
-  --muted-foreground: #5b5a64;
-  --border: rgba(30, 30, 36, 0.16);
+  --surface-elevated: #f9fafb;
+  --muted: #e5e7eb;
+  --muted-foreground: #6b7280;
+  --border: #e5e7eb;
 
-  /* Crayon Palette */
-  --primary: #7c3aed;
-  --primary-foreground: #ffffff;
-  --secondary: #ff6b6b;
+  --primary: #d4f65b;
+  --primary-foreground: #18181b;
+  --secondary: #b7b1f2;
 
-  --accent-purple: #7c3aed;
-  --accent-coral: #ff6b6b;
-  --accent-tangerine: #ff8c42;
-  --accent-sunshine: #ffd166;
-  --accent-mint: #2ec4b6;
-  --accent-sky: #38bdf8;
-  --accent-lavender: #ede9fe;
-
-  --selection: rgba(255, 209, 102, 0.45);
-}
-
-html.dark {
-  color-scheme: dark;
-
-  /* Charcoal Sketchbook */
-  --background: #141418;
-  --foreground: #fbf9f4;
-  --surface: #1c1c22;
-  --surface-elevated: #25252e;
-  --muted: #23232c;
-  --muted-foreground: #a6a5b0;
-  --border: rgba(251, 249, 244, 0.16);
-
-  --primary: #9878ff;
-  --primary-foreground: #141418;
-  --secondary: #ff7a7a;
-
-  --accent-purple: #9878ff;
-  --accent-coral: #ff7a7a;
-  --accent-tangerine: #ffa164;
-  --accent-sunshine: #ffd97d;
-  --accent-mint: #3dd6c7;
-  --accent-sky: #56ccf2;
-  --accent-lavender: #2b2442;
-
-  --selection: rgba(152, 120, 255, 0.3);
+  --selection: rgba(212, 246, 91, 0.55);
 }
 
 @layer base {
@@ -93,7 +53,7 @@ html.dark {
   html {
     min-height: 100%;
     scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
+    scroll-padding-top: 5.5rem;
     background: var(--background);
   }
 
@@ -104,12 +64,11 @@ html.dark {
     font-family: var(--font-geist-sans), sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    transition: background-color 180ms ease, color 180ms ease;
   }
 
   ::selection {
     background: var(--selection);
-    color: var(--foreground);
+    color: #18181b;
   }
 
   a {
@@ -117,7 +76,6 @@ html.dark {
     text-decoration: none;
   }
 
-  button,
   input,
   textarea,
   select {
@@ -142,41 +100,27 @@ html.dark {
   }
 }
 
-/* Subtle paper & crayon surface utilities */
-.crayon-paper {
-  background-image: radial-gradient(rgba(30, 30, 36, 0.05) 1px, transparent 0);
-  background-size: 20px 20px;
+.bento-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 1.5rem;
 }
 
-html.dark .crayon-paper {
-  background-image: radial-gradient(rgba(251, 249, 244, 0.045) 1px, transparent 0);
-  background-size: 20px 20px;
+.dark-anchor-card {
+  background: #18181b;
+  color: #ffffff;
+  border-radius: 1.5rem;
 }
 
-.crayon-box {
-  border: 2px solid var(--foreground);
-  box-shadow: 4px 4px 0 0 var(--foreground);
-}
-
-.crayon-box-sm {
-  border: 1.5px solid var(--foreground);
-  box-shadow: 2.5px 2.5px 0 0 var(--foreground);
-}
-
-.crayon-btn {
-  border: 2px solid var(--foreground);
-  box-shadow: 3px 3px 0 0 var(--foreground);
-  transition: transform 140ms ease, box-shadow 140ms ease;
-}
-
-.crayon-btn:hover:not(:disabled) {
-  transform: translate(-1.5px, -1.5px);
-  box-shadow: 4.5px 4.5px 0 0 var(--foreground);
-}
-
-.crayon-btn:active:not(:disabled) {
-  transform: translate(1.5px, 1.5px);
-  box-shadow: 1px 1px 0 0 var(--foreground);
+.bar-striped {
+  background-color: #27272a;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.08),
+    rgba(255, 255, 255, 0.08) 4px,
+    transparent 4px,
+    transparent 8px
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {

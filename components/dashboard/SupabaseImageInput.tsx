@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, Upload } from "lucide-react";
+import { Trash, UploadSimple } from "@phosphor-icons/react";
 import { uploadImageToSupabase, v1Fetch } from "@/lib/api";
 
 interface SupabaseImageInputProps {
@@ -82,8 +82,8 @@ export default function SupabaseImageInput({
         />
 
         <div className="flex shrink-0 items-center gap-2">
-          <label className="crayon-btn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-surface px-3 font-mono text-xs font-semibold text-foreground">
-            <Upload className="h-3.5 w-3.5 text-[#7C3AED]" />
+          <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3.5 text-xs font-semibold text-[#18181B] hover:border-[#18181B]">
+            <UploadSimple size={14} weight="bold" />
             <span>{uploading ? "Uploading..." : "Upload"}</span>
             <input
               type="file"
@@ -101,7 +101,7 @@ export default function SupabaseImageInput({
               title="Remove image"
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:border-[#FF6B6B] hover:text-[#FF6B6B]"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash size={14} />
             </button>
           )}
         </div>

@@ -7,14 +7,15 @@ import {
   browserSupportsWebAuthn,
   startAuthentication,
 } from "@simplewebauthn/browser";
-import { ArrowLeft, ArrowRight, KeyRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Key } from "@phosphor-icons/react";
 import { useAuth } from "@/components/Providers";
 import { v1Fetch } from "@/lib/api";
+import { BentoCard, StatusPill } from "@/components/ui/BentoPrimitives";
 
 export default function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/my-events";
+  const callbackUrl = searchParams.get("callbackUrl") || "/tickets";
   const { user, signInWithEmail, signUpWithEmail, applyAuthResponse } = useAuth();
 
   const [mode, setMode] = useState<"signin" | "signup" | "forgot" | "reset">(
@@ -80,8 +81,7 @@ export default function SignInForm() {
       applyAuthResponse(authRes);
       router.push(callbackUrl);
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Passkey sign-in failed";
+      const msg = err instanceof Error ? err.message : "Passkey sign-in failed";
       setErrorMessage(msg);
     } finally {
       setLoading(false);
@@ -126,148 +126,120 @@ export default function SignInForm() {
         setPassword("");
       }
     } catch (err: unknown) {
-      setErrorMessage(
-        err instanceof Error ? err.message : "Authentication failed"
-      );
+      setErrorMessage(err instanceof Error ? err.message : "Authentication failed");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="mx-auto w-full max-w-md rounded-2xl border border-border bg-surface p-8 shadow-sm">
-      <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#7C3AED] dark:text-[#9878FF]">
-        Cuebase Account
-      </p>
+    <BentoCard className="mx-auto w-full max-w-md p-8">
+      <StatusPill tone="lavender">Cuebase Account</StatusPill>
 
-      <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground">
+      <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#18181B]">
         {mode === "signin"
           ? "Welcome back"
           : mode === "signup"
-            ? "Join Cuebase"
+            ? "Create account"
             : mode === "forgot"
               ? "Recover account"
               : "Set new password"}
       </h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">
+      <p className="mt-1.5 text-sm text-[#6B7280]">
         {mode === "signin"
           ? "Sign in with a passkey or your email and password."
           : mode === "signup"
-            ? "Create an account to discover events and communities."
+            ? "Create an account to discover events and host meetups."
             : mode === "forgot"
               ? "Enter your email to receive a recovery token."
               : "Enter your recovery token and a new password."}
       </p>
 
       {errorMessage && (
-        <div className="mt-5 rounded-2xl border border-[#FF6B5B]/40 bg-[#FF6B5B]/10 px-4 py-3 text-xs font-medium text-[#FF6B5B]">
+        <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           {errorMessage}
         </div>
       )}
       {infoMessage && (
-        <div className="mt-5 rounded-2xl border border-[#34D399]/40 bg-[#34D399]/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-[#34D399]">
+        <div className="mt-5 rounded-2xl border border-[#D4F65B] bg-[#D4F65B]/25 px-4 py-3 text-xs font-medium text-[#18181B]">
           {infoMessage}
         </div>
       )}
 
       {mode === "signin" && passkeySupported && (
-        <div className="mt-6">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={handlePasskeySignIn}
-            className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-[#7C3AED] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] disabled:opacity-50"
-          >
-            <KeyRound className="h-4 w-4" />
-            <span>Sign in with Passkey</span>
-          </button>
-
-          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            <span>or continue with email</span>
-            <span className="h-px flex-1 bg-border" />
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={handlePasskeySignIn}
+          disabled={loading}
+          className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#18181B] px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+        >
+          <Key size={16} weight="duotone" className="text-[#D4F65B]" />
+          <span>Sign in with Passkey</span>
+        </button>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         {mode === "signup" && (
           <div>
-            <label className="block text-xs font-semibold text-foreground">
-              Full Name
+            <label className="block text-xs font-semibold text-[#18181B]">
+              Full name
             </label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Aarav Mehta"
-              className="mt-1.5 h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-            />
-          </div>
-        )}
-
-        {(mode === "signin" || mode === "signup" || mode === "forgot") && (
-          <div>
-            <label className="block text-xs font-semibold text-foreground">
-              Email Address
-            </label>
-            <input
-              type="email"
-              required
-              autoComplete="username webauthn"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="mt-1.5 h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
+              placeholder="Aarav Sharma"
+              className="mt-1.5 h-11 w-full rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-4 text-sm text-[#18181B] focus:border-[#18181B] focus:outline-none"
             />
           </div>
         )}
 
         {mode === "reset" && (
           <div>
-            <label className="block text-xs font-semibold text-foreground">
-              Recovery Token
+            <label className="block text-xs font-semibold text-[#18181B]">
+              Recovery token
             </label>
             <input
               type="text"
               required
               value={resetToken}
               onChange={(e) => setResetToken(e.target.value)}
-              className="mt-1.5 h-11 w-full rounded-xl border border-border bg-background px-3.5 font-mono text-xs text-foreground focus:border-[#7C3AED] focus:outline-none"
+              placeholder="Paste recovery token"
+              className="mt-1.5 h-11 w-full rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-4 text-sm text-[#18181B] focus:border-[#18181B] focus:outline-none"
             />
           </div>
         )}
 
-        {(mode === "signin" || mode === "signup" || mode === "reset") && (
+        {mode !== "reset" && (
           <div>
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold text-foreground">
-                Password
-              </label>
-              {mode === "signin" && (
-                <button
-                  type="button"
-                  onClick={() => setMode("forgot")}
-                  className="text-xs font-medium text-[#7C3AED] hover:underline dark:text-[#9878FF]"
-                >
-                  Forgot password?
-                </button>
-              )}
-            </div>
+            <label className="block text-xs font-semibold text-[#18181B]">
+              Email
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="mt-1.5 h-11 w-full rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-4 text-sm text-[#18181B] focus:border-[#18181B] focus:outline-none"
+            />
+          </div>
+        )}
+
+        {mode !== "forgot" && (
+          <div>
+            <label className="block text-xs font-semibold text-[#18181B]">
+              {mode === "reset" ? "New password" : "Password"}
+            </label>
             <input
               type="password"
               required
-              minLength={8}
-              autoComplete={
-                mode === "signup"
-                  ? "new-password"
-                  : "current-password webauthn"
-              }
+              minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="mt-1.5 h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
+              className="mt-1.5 h-11 w-full rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-4 text-sm text-[#18181B] focus:border-[#18181B] focus:outline-none"
             />
           </div>
         )}
@@ -275,7 +247,7 @@ export default function SignInForm() {
         <button
           type="submit"
           disabled={loading}
-          className="mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-foreground px-6 text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#D4F65B] px-6 text-sm font-bold text-[#18181B] transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           <span>
             {loading
@@ -283,39 +255,50 @@ export default function SignInForm() {
               : mode === "signin"
                 ? "Sign in"
                 : mode === "signup"
-                  ? "Create Account"
+                  ? "Create account"
                   : mode === "forgot"
-                    ? "Send Recovery Token"
-                    : "Update Password"}
+                    ? "Send recovery token"
+                    : "Update password"}
           </span>
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight size={15} weight="bold" />
         </button>
       </form>
 
-      <div className="mt-6 flex items-center justify-between border-t border-border pt-5 text-xs text-muted-foreground">
-        <Link href="/" className="inline-flex items-center gap-1 hover:text-foreground">
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Home</span>
-        </Link>
-
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-5 text-xs text-[#6B7280]">
         {mode === "signin" ? (
-          <button
-            type="button"
-            onClick={() => setMode("signup")}
-            className="font-semibold text-[#7C3AED] hover:underline dark:text-[#9878FF]"
-          >
-            Create an account →
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => setMode("signup")}
+              className="font-semibold text-[#18181B] hover:underline"
+            >
+              Create account
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("forgot")}
+              className="hover:text-[#18181B]"
+            >
+              Forgot password?
+            </button>
+          </>
         ) : (
           <button
             type="button"
             onClick={() => setMode("signin")}
-            className="font-semibold text-[#7C3AED] hover:underline dark:text-[#9878FF]"
+            className="inline-flex items-center gap-1 font-semibold text-[#18181B] hover:underline"
           >
-            Back to sign in →
+            <ArrowLeft size={13} />
+            <span>Back to sign in</span>
           </button>
         )}
       </div>
-    </div>
+
+      <div className="mt-4 text-center">
+        <Link href="/" className="text-xs text-[#6B7280] hover:text-[#18181B]">
+          Return to home
+        </Link>
+      </div>
+    </BentoCard>
   );
 }

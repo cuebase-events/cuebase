@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Building2, Layers, Megaphone, Plus } from "lucide-react";
+import { Buildings, Stack, Megaphone, Plus } from "@phosphor-icons/react";
 import { v1Fetch, type GroupOut } from "@/lib/api";
 
 interface OrganizationOut {
@@ -28,6 +28,7 @@ interface NetworkAnalytics {
 export default function NetworkDashboardPage() {
   const [orgs, setOrgs] = useState<OrganizationOut[]>([]);
   const [myGroups, setMyGroups] = useState<GroupOut[]>([]);
+  const [hasNetworkPlan, setHasNetworkPlan] = useState<boolean>(false);
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState<NetworkAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,12 +44,16 @@ export default function NetworkDashboardPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [oList, gList] = await Promise.all([
+      const [oList, gList, netEnt] = await Promise.all([
         v1Fetch<OrganizationOut[]>("/organizations/me"),
         v1Fetch<GroupOut[]>("/groups/me"),
+        v1Fetch<{ enabled: boolean }>(
+          "/entitlements/resolve?key=network_operations"
+        ).catch(() => ({ enabled: false })),
       ]);
       setOrgs(oList);
       setMyGroups(gList);
+      setHasNetworkPlan(Boolean(netEnt?.enabled));
       if (oList.length > 0 && !selectedOrgId) {
         setSelectedOrgId(oList[0].id);
       }
@@ -138,7 +143,7 @@ export default function NetworkDashboardPage() {
     <div className="px-4 py-10 sm:px-6 lg:px-10">
       <div className="border-b border-border pb-6">
         <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
-          <Building2 className="h-3.5 w-3.5" />
+          <Buildings size={14} />
           <span>Network Console</span>
         </p>
         <h1 className="mt-2 font-display text-3xl font-bold text-foreground">
@@ -160,40 +165,68 @@ export default function NetworkDashboardPage() {
         </div>
       )}
 
-      {/* Create Organization */}
-      <form
-        onSubmit={handleCreateOrg}
-        className="mt-8 grid grid-cols-1 gap-4 rounded-3xl border border-border bg-surface p-6 sm:grid-cols-4"
-      >
-        <input
-          type="text"
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Organization name..."
-          className="h-11 rounded-xl border border-border bg-background px-3.5 text-sm text-foreground"
-        />
-        <input
-          type="text"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Short description..."
-          className="h-11 rounded-xl border border-border bg-background px-3.5 text-sm text-foreground"
-        />
-        <input
-          type="color"
-          value={brandColor}
-          onChange={(e) => setBrandColor(e.target.value)}
-          className="h-11 w-full rounded-xl border border-border bg-background px-2"
-        />
-        <button
-          type="submit"
-          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED] px-5 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+      {/* Create Organization (Network Plan Required) */}
+      {!loading && !hasNetworkPlan ? (
+        <div className="mt-8 rounded-3xl bg-[#18181B] p-7 text-white">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#D4F65B]">
+            Paid Module · Network Plan
+          </p>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight">
+            Upgrade to the Network Plan to create a Network
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm text-zinc-400">
+            Network organizations are available exclusively on the paid Network plan—unlocking unlimited independent groups, cross-group event publishing, network-wide broadcasts, custom domains, and 2.5% transaction fees.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link
+              href="/dashboard/billing"
+              className="inline-flex h-11 items-center rounded-full bg-[#D4F65B] px-6 text-xs font-bold text-[#18181B] hover:opacity-90"
+            >
+              Upgrade in Plan &amp; Billing →
+            </Link>
+            <Link
+              href="/pricing"
+              className="inline-flex h-11 items-center rounded-full border border-white/15 px-6 text-xs font-semibold text-white hover:bg-white/10"
+            >
+              Compare Plans
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <form
+          onSubmit={handleCreateOrg}
+          className="mt-8 grid grid-cols-1 gap-4 rounded-3xl border border-border bg-surface p-6 sm:grid-cols-4"
         >
-          <Plus className="h-4 w-4" />
-          <span>Create Organization</span>
-        </button>
-      </form>
+          <input
+            type="text"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Organization name..."
+            className="h-11 rounded-xl border border-border bg-background px-3.5 text-sm text-foreground"
+          />
+          <input
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Short description..."
+            className="h-11 rounded-xl border border-border bg-background px-3.5 text-sm text-foreground"
+          />
+          <input
+            type="color"
+            value={brandColor}
+            onChange={(e) => setBrandColor(e.target.value)}
+            className="h-11 w-full rounded-xl border border-border bg-background px-2"
+          />
+          <button
+            type="submit"
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#18181B] px-5 text-xs font-semibold text-white hover:opacity-90"
+          >
+            <Plus size={15} weight="bold" />
+            <span>Create Organization</span>
+          </button>
+        </form>
+      )}
 
       {loading ? (
         <div className="mt-8 h-32 animate-pulse rounded-3xl bg-muted" />
@@ -259,7 +292,7 @@ export default function NetworkDashboardPage() {
               {/* Linked Groups */}
               <div className="rounded-3xl border border-border bg-surface p-6">
                 <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold text-foreground">
-                  <Layers className="h-4 w-4 text-[#7C3AED]" />
+                  <Stack size={16} className="text-[#18181B]" />
                   <span>Linked Groups ({selectedOrg.groups.length})</span>
                 </h2>
 

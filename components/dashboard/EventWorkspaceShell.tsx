@@ -3,8 +3,9 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "@phosphor-icons/react";
 import { v1Fetch, type EventOut } from "@/lib/api";
+import { BentoCard, StatusPill } from "@/components/ui/BentoPrimitives";
 
 export interface EventMyAccess {
   event_id: string;
@@ -64,16 +65,18 @@ function EventWorkspaceShellInner({
 
   if (error || !event) {
     return (
-      <div className="border-y border-border p-8">
-        <p className="text-[#FF6B6B]">{error || "Event not found"}</p>
+      <BentoCard className="p-8">
+        <p className="text-sm font-semibold text-red-600">
+          {error || "Event not found"}
+        </p>
         <Link
           href="/dashboard"
-          className="mt-4 inline-flex items-center gap-2 text-sm text-[#7C3AED] hover:underline dark:text-[#9878FF]"
+          className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-[#18181B] underline"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft size={14} />
           <span>Back to Dashboard</span>
         </Link>
-      </div>
+      </BentoCard>
     );
   }
 
@@ -98,58 +101,59 @@ function EventWorkspaceShellInner({
   ].filter((t) => t.show);
 
   return (
-    <div className="px-4 py-8 sm:px-6 lg:px-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6 pb-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+          className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-semibold text-[#18181B] hover:border-[#18181B]/30"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft size={14} />
           <span>All Events</span>
         </Link>
 
         <Link
           href={`/events/${event.slug}`}
           target="_blank"
-          className="inline-flex items-center gap-1.5 font-mono text-xs text-[#7C3AED] hover:underline dark:text-[#9878FF]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#18181B] px-4 text-xs font-semibold text-white"
         >
           <span>View Public Page</span>
-          <ExternalLink className="h-3.5 w-3.5" />
+          <ArrowUpRight size={14} weight="bold" />
         </Link>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <span className="font-mono text-[11px] uppercase tracking-wider text-[#7C3AED] dark:text-[#9878FF]">
-            {event.status} · {event.visibility}
-            {access ? ` · ${access.role}` : ""}
-          </span>
-          <h1 className="mt-1 font-display text-2xl font-bold text-foreground sm:text-3xl">
-            {event.title}
-          </h1>
+      <BentoCard className="p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusPill tone={event.status === "PUBLISHED" ? "lime" : "lavender"}>
+            {event.status}
+          </StatusPill>
+          <StatusPill tone="neutral">{event.visibility}</StatusPill>
+          {access && <StatusPill tone="charcoal">{access.role}</StatusPill>}
         </div>
-      </div>
+        <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#18181B] sm:text-3xl">
+          {event.title}
+        </h1>
 
-      <nav className="mt-6 flex items-center gap-5 overflow-x-auto border-b border-border">
-        {tabs.map((tab) => {
-          const active = pathname === tab.href;
-          return (
-            <Link
-              key={tab.key}
-              href={tab.href}
-              className={`shrink-0 border-b-2 pb-3 font-mono text-xs uppercase tracking-wider transition-colors ${
-                active
-                  ? "border-[#7C3AED] font-semibold text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {tab.label}
-            </Link>
-          );
-        })}
-      </nav>
+        <nav className="mt-5 flex items-center gap-2 overflow-x-auto border-t border-[#E5E7EB] pt-4">
+          {tabs.map((tab) => {
+            const active = pathname === tab.href;
+            return (
+              <Link
+                key={tab.key}
+                href={tab.href}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? "bg-[#18181B] text-white"
+                    : "bg-[#F3F4F6] text-[#6B7280] hover:text-[#18181B]"
+                }`}
+              >
+                {tab.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </BentoCard>
 
-      <div className="mt-8">{children({ event, access, reload: load })}</div>
+      <div>{children({ event, access, reload: load })}</div>
     </div>
   );
 }

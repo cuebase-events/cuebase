@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
-import { Award, Check, ClipboardList, Plus, X } from "lucide-react";
+import { Certificate, Check, ClipboardText, Plus, X } from "@phosphor-icons/react";
 import {
   EventWorkspaceShell,
   type EventMyAccess,
@@ -207,7 +207,7 @@ function VolunteersContent({
       {/* Tasks */}
       <section className="rounded-xl border border-border bg-surface p-6">
         <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold text-foreground">
-          <ClipboardList className="h-4 w-4 text-[#FF6B6B]" />
+          <ClipboardText size={16} className="text-[#18181B]" />
           <span>{isVolunteer ? "My Tasks" : "Volunteer Tasks"}</span>
         </h2>
 
@@ -358,7 +358,7 @@ function VolunteersContent({
                     }}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:border-[#7C3AED]"
                   >
-                    <Award className="h-3.5 w-3.5 text-[#FFD166]" />
+                    <Certificate size={14} className="text-[#18181B]" />
                     <span>Issue for {v.full_name || v.email}</span>
                   </button>
                 ))}

@@ -1,130 +1,144 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowRight, MapPin, Search } from "lucide-react";
 import {
-  CrayonHeroComposition,
-  CrayonUnderline,
-} from "@/components/crayon/CrayonPrimitives";
-
-const CATEGORY_LINKS = [
-  { label: "Tech", bg: "bg-[#EDE9FE] dark:bg-[#7C3AED]/25" },
-  { label: "Design", bg: "bg-[#FFE4E0] dark:bg-[#FF6B6B]/25" },
-  { label: "Music", bg: "bg-[#FFEDD5] dark:bg-[#FF8C42]/25" },
-  { label: "Workshop", bg: "bg-[#D1FAE5] dark:bg-[#2EC4B6]/25" },
-  { label: "Community", bg: "bg-[#E0F2FE] dark:bg-[#38BDF8]/25" },
-  { label: "Business", bg: "bg-[#FEF3C7] dark:bg-[#FFD166]/25" },
-];
+  ArrowUpRight,
+  CalendarBlank,
+  CheckCircle,
+  MapPin,
+  QrCode,
+  Ticket,
+  UsersThree,
+} from "@phosphor-icons/react";
+import {
+  BentoCard,
+  DarkAnchorCard,
+  StatusPill,
+} from "@/components/ui/BentoPrimitives";
 
 export default function AttendeeHero() {
-  const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [city, setCity] = useState("");
-
-  const handleSearch = (e: FormEvent) => {
-    e.preventDefault();
-    const params = new URLSearchParams();
-    if (query.trim()) params.set("q", query.trim());
-    if (city.trim()) params.set("location", city.trim());
-    const qs = params.toString();
-    router.push(qs ? `/events?${qs}` : "/events");
-  };
-
   return (
-    <section className="crayon-paper relative overflow-hidden border-b-2 border-foreground/15 bg-background pt-12 pb-16 sm:pt-16 sm:pb-24">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-        <div className="lg:col-span-7">
-          <p className="font-hand text-xl font-bold text-[#FF6B6B]">
-            Welcome to the community sketchbook
-          </p>
+    <section className="px-3 pt-6 pb-8 sm:px-6 sm:pt-10">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left: Wide White Card (Attendee Discovery Focus) */}
+        <BentoCard className="flex flex-col justify-between p-7 sm:p-10 lg:col-span-6">
+          <div>
+            <StatusPill tone="lavender">
+              <CalendarBlank size={14} weight="duotone" />
+              <span>Discover Events &amp; Communities</span>
+            </StatusPill>
 
-          <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-foreground sm:text-6xl lg:leading-[1.06]">
-            Good things happen when people{" "}
-            <span className="relative inline-block">
-              <span className="relative z-10 text-[#7C3AED] dark:text-[#9878FF]">
-                come together
-              </span>
-              <CrayonUnderline color="#FFD166" className="mt-0.5 h-3" />
-            </span>
-            .
-          </h1>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[#18181B] sm:text-5xl">
+              Discover events.
+              <br />
+              Find your people.
+            </h1>
 
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Discover events, find your people, and build communities around the things you love.
-          </p>
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-[#6B7280]">
+              Explore local meetups, workshops, and conferences happening around you. Join active communities and keep every QR ticket in one place.
+            </p>
+          </div>
 
-          <div className="mt-7 flex flex-wrap items-center gap-4">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               href="/events"
-              className="crayon-btn inline-flex h-12 items-center gap-2 rounded-lg bg-[#7C3AED] px-6 text-sm font-semibold text-white"
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-[#18181B] px-6 text-sm font-semibold text-white transition-opacity hover:opacity-90"
             >
               <span>Explore Events</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowUpRight size={16} weight="bold" />
             </Link>
+
             <Link
-              href="/dashboard/groups"
-              className="crayon-btn inline-flex h-12 items-center rounded-lg bg-[#FFD166] px-6 text-sm font-semibold text-[#1E1E24]"
+              href="/groups"
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-[#D4F65B] px-6 text-sm font-semibold text-[#18181B] transition-opacity hover:opacity-90"
             >
-              Start a Community
+              <UsersThree size={16} weight="duotone" />
+              <span>Explore Communities</span>
             </Link>
           </div>
+        </BentoCard>
 
-          {/* Search Bar */}
-          <form
-            onSubmit={handleSearch}
-            className="crayon-box-sm mt-8 flex max-w-2xl flex-col gap-2 rounded-xl bg-surface p-2 sm:flex-row sm:items-center"
-          >
-            <div className="flex flex-1 items-center gap-2 px-3 py-1.5">
-              <Search className="h-4 w-4 shrink-0 text-[#7C3AED]" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search meetups, workshops, topics..."
-                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-              />
+        {/* Center: Stacked Mini-Cards (Attendee Experience) */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1">
+          <BentoCard className="flex flex-col justify-between p-6">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                Instant Entry
+              </span>
+              <StatusPill tone="lime">Free &amp; Paid</StatusPill>
+            </div>
+            <div className="mt-4">
+              <p className="text-2xl font-bold tracking-tight text-[#18181B]">
+                1-Tap RSVP
+              </p>
+              <p className="mt-1 text-xs text-[#6B7280]">
+                Reserve free spots instantly or buy verified tickets via Razorpay with zero hidden attendee fees.
+              </p>
+            </div>
+          </BentoCard>
+
+          <BentoCard className="flex flex-col justify-between p-6">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                Your Wallet
+              </span>
+              <StatusPill tone="lavender">QR + Certs</StatusPill>
+            </div>
+            <div className="mt-4">
+              <p className="text-2xl font-bold tracking-tight text-[#18181B]">
+                Gate Passes
+              </p>
+              <p className="mt-1 text-xs text-[#6B7280]">
+                High-contrast QR passes built for outdoor gates, plus verified event certificates after check-in.
+              </p>
+            </div>
+          </BentoCard>
+        </div>
+
+        {/* Right: Dark Charcoal Anchor Card (Attendee Gate Pass Preview) */}
+        <DarkAnchorCard className="flex flex-col justify-between p-6 sm:p-7 lg:col-span-3">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400">
+                <Ticket size={15} weight="duotone" className="text-[#D4F65B]" />
+                <span>Attendee Pass</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D4F65B] px-2.5 py-0.5 text-[11px] font-bold text-[#18181B]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#18181B]" />
+                CONFIRMED
+              </span>
             </div>
 
-            <div className="hidden h-6 w-px bg-border sm:block" />
-
-            <div className="flex items-center gap-2 px-3 py-1.5 sm:w-44">
-              <MapPin className="h-4 w-4 shrink-0 text-[#FF6B6B]" />
-              <input
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="City or Online"
-                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-              />
+            <div className="mt-6 rounded-2xl bg-white/5 p-4">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-[#B7B1F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#18181B]">
+                  Main Hall · Track A
+                </span>
+                <QrCode size={22} weight="duotone" className="text-[#D4F65B]" />
+              </div>
+              <p className="mt-3 text-base font-bold tracking-tight text-white">
+                General Admission
+              </p>
+              <p className="mt-1 inline-flex items-center gap-1 text-xs text-zinc-400">
+                <MapPin size={13} />
+                <span>Ready for gate scan</span>
+              </p>
             </div>
-
-            <button
-              type="submit"
-              className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-foreground px-5 text-xs font-semibold text-background hover:opacity-90"
-            >
-              Find
-            </button>
-          </form>
-
-          {/* Category links */}
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            {CATEGORY_LINKS.map((cat) => (
-              <Link
-                key={cat.label}
-                href={`/events?category=${encodeURIComponent(cat.label)}`}
-                className={`rounded-md border border-foreground/20 px-3 py-1 text-xs font-semibold text-foreground transition-transform hover:-translate-y-0.5 ${cat.bg}`}
-              >
-                {cat.label}
-              </Link>
-            ))}
           </div>
-        </div>
 
-        <div className="lg:col-span-5">
-          <CrayonHeroComposition />
-        </div>
+          <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-zinc-400">
+            <span className="inline-flex items-center gap-1.5 text-zinc-300">
+              <CheckCircle size={15} weight="fill" className="text-[#D4F65B]" />
+              <span>Instant QR delivery</span>
+            </span>
+            <Link
+              href="/tickets"
+              className="font-semibold text-[#D4F65B] hover:underline"
+            >
+              My Tickets →
+            </Link>
+          </div>
+        </DarkAnchorCard>
       </div>
     </section>
   );

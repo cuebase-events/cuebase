@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Award, Download } from "lucide-react";
+import { Certificate, DownloadSimple } from "@phosphor-icons/react";
 import { API_BASE_URL, apiFetch, type CertificateItem } from "@/lib/api";
 import { useAuth } from "@/components/Providers";
+import { BentoCard, StatusPill } from "@/components/ui/BentoPrimitives";
 
 export default function CertificatesPage() {
   const router = useRouter();
@@ -40,60 +41,58 @@ export default function CertificatesPage() {
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-[calc(100svh-5rem)] bg-background px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-5xl space-y-6">
-          <div className="h-8 w-48 animate-pulse bg-muted" />
-          <div className="h-24 w-full animate-pulse bg-muted/60" />
+      <div className="min-h-[calc(100svh-5rem)] bg-[#F3F4F6] px-3 py-10 sm:px-6">
+        <div className="mx-auto max-w-5xl space-y-4">
+          <div className="h-24 animate-pulse rounded-3xl bg-white" />
+          <div className="h-32 animate-pulse rounded-3xl bg-white" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-[calc(100svh-5rem)] bg-background py-12 sm:py-16">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div className="border-b border-border pb-8">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
-            Verified Credentials
-          </p>
-          <h1 className="mt-2.5 text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
+    <div className="min-h-[calc(100svh-5rem)] bg-[#F3F4F6] px-3 py-8 sm:px-6 sm:py-12">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <BentoCard className="p-6 sm:p-8">
+          <StatusPill tone="lavender">Verified Credentials</StatusPill>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#18181B] sm:text-4xl">
             My Certificates
           </h1>
-        </div>
+        </BentoCard>
 
         {certs.length === 0 ? (
-          <div className="mt-10 border-b border-border py-14">
-            <p className="text-lg font-medium text-foreground">
+          <BentoCard className="p-12 text-center">
+            <Certificate size={28} weight="duotone" className="mx-auto text-[#6B7280]" />
+            <p className="mt-3 text-base font-semibold text-[#18181B]">
               No certificates issued yet.
             </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Certificates issued by event organizers after you check in will
-              appear here for instant download.
+            <p className="mt-1 text-sm text-[#6B7280]">
+              Certificates issued by event organizers after you check in will appear here.
             </p>
             <Link
-              href="/my-events"
-              className="mt-6 inline-flex h-11 items-center justify-center rounded-xl border border-border px-6 text-sm font-medium text-foreground hover:border-[#7C3AED] hover:text-[#7C3AED] dark:text-[#9878FF]"
+              href="/tickets"
+              className="mt-5 inline-flex h-10 items-center rounded-full bg-[#18181B] px-5 text-xs font-semibold text-white"
             >
-              View My Events
+              View My Tickets
             </Link>
-          </div>
+          </BentoCard>
         ) : (
-          <div className="mt-8 divide-y divide-border border-b border-border">
+          <div className="space-y-4">
             {certs.map((c) => (
-              <div
+              <BentoCard
                 key={c.id}
-                className="flex flex-col justify-between gap-4 py-6 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center"
               >
                 <div>
-                  <div className="flex items-center gap-2 font-mono text-xs text-[#7C3AED] dark:text-[#9878FF]">
-                    <Award className="h-4 w-4" />
+                  <StatusPill tone="lime" className="font-mono text-[11px]">
+                    <Certificate size={13} weight="duotone" />
                     <span>{c.certificate_code}</span>
-                  </div>
-                  <h2 className="mt-1.5 text-xl font-semibold text-foreground">
+                  </StatusPill>
+                  <h2 className="mt-2 text-xl font-bold text-[#18181B]">
                     {c.event_title}
                   </h2>
-                  <p className="mt-1 font-mono text-xs text-muted-foreground">
-                    Issued on {new Date(c.issued_at).toLocaleDateString()} ·{" "}
+                  <p className="mt-1 text-xs text-[#6B7280] tabular-nums">
+                    Issued on {new Date(c.issued_at).toLocaleDateString("en-IN")} ·{" "}
                     {c.attendee_name}
                   </p>
                 </div>
@@ -102,12 +101,12 @@ export default function CertificatesPage() {
                   href={`${API_BASE_URL}${c.download_url}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#7C3AED] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] hover:text-white"
+                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#18181B] px-5 text-xs font-semibold text-white hover:opacity-90"
                 >
-                  <Download className="h-4 w-4 text-white" />
+                  <DownloadSimple size={15} weight="bold" />
                   <span>Download Certificate</span>
                 </a>
-              </div>
+              </BentoCard>
             ))}
           </div>
         )}

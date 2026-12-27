@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Plus, Trash2 } from "lucide-react";
-import { apiFetch, type Speaker } from "@/lib/api";
+import { Microphone, Plus, Trash } from "@phosphor-icons/react";
+import { v1Fetch, type Speaker } from "@/lib/api";
+import { BentoCard, StatusPill } from "@/components/ui/BentoPrimitives";
 
 export default function SpeakersLibraryPage() {
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
@@ -23,7 +24,7 @@ export default function SpeakersLibraryPage() {
   const loadSpeakers = async () => {
     setLoading(true);
     try {
-      const data = await apiFetch<Speaker[]>("/speakers");
+      const data = await v1Fetch<Speaker[]>("/speakers");
       setSpeakers(data);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load speakers");
@@ -42,7 +43,7 @@ export default function SpeakersLibraryPage() {
     setSaving(true);
     setError(null);
     try {
-      await apiFetch("/speakers", {
+      await v1Fetch("/speakers", {
         method: "POST",
         body: JSON.stringify({
           name: name.trim(),
@@ -76,197 +77,202 @@ export default function SpeakersLibraryPage() {
 
   const handleDelete = async (id: string) => {
     try {
-      await apiFetch(`/speakers/${id}`, { method: "DELETE" });
+      await v1Fetch(`/speakers/${id}`, { method: "DELETE" });
       await loadSpeakers();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to delete speaker");
     }
   };
 
+  const inputClass =
+    "mt-1.5 h-11 w-full rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] px-4 text-sm text-[#18181B] placeholder:text-[#6B7280] focus:border-[#18181B] focus:bg-white focus:outline-none";
+
   return (
-    <div>
-      <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
+    <div className="space-y-6 pb-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
-            Organizer Library
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+          <StatusPill tone="lavender">Organizer Library</StatusPill>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#18181B]">
             Speakers Directory
           </h1>
+          <p className="mt-1 text-sm text-[#6B7280]">
+            Build reusable speaker profiles and attach them to event sessions.
+          </p>
         </div>
 
         <button
           type="button"
           onClick={() => setShowForm((prev) => !prev)}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#7C3AED] px-5 text-sm font-semibold text-white hover:bg-[#6D28D9] hover:text-white"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[#D4F65B] px-5 text-xs font-bold text-[#18181B] hover:opacity-90"
         >
-          <Plus className="h-4 w-4 text-white" />
+          <Plus size={14} weight="bold" />
           <span>{showForm ? "Cancel" : "Add Speaker"}</span>
         </button>
       </div>
 
       {error && (
-        <div className="mt-4 border-l-2 border-red-400 pl-3 text-sm text-red-300">
+        <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           {error}
         </div>
       )}
 
       {showForm && (
-        <form
-          onSubmit={handleCreate}
-          className="mt-6 space-y-5 border-b border-border pb-8"
-        >
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Full Name *
-              </label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Dr. Meera Nair"
-                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
+        <BentoCard className="p-6 sm:p-7">
+          <form onSubmit={handleCreate} className="space-y-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Full Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Dr. Meera Nair"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Role / Title
+                </label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Principal Engineer"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Organization
+                </label>
+                <input
+                  type="text"
+                  value={organization}
+                  onChange={(e) => setOrganization(e.target.value)}
+                  placeholder="Cuebase Labs"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Photo URL
+                </label>
+                <input
+                  type="url"
+                  value={photoUrl}
+                  onChange={(e) => setPhotoUrl(e.target.value)}
+                  placeholder="https://..."
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  LinkedIn URL
+                </label>
+                <input
+                  type="url"
+                  value={linkedin}
+                  onChange={(e) => setLinkedin(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  X / Twitter URL
+                </label>
+                <input
+                  type="url"
+                  value={twitter}
+                  onChange={(e) => setTwitter(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
             </div>
+
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Role / Title
-              </label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Principal Engineer"
-                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Organization
-              </label>
-              <input
-                type="text"
-                value={organization}
-                onChange={(e) => setOrganization(e.target.value)}
-                placeholder="Cuebase Labs"
-                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Photo URL
+              <label className="block text-xs font-semibold text-[#18181B]">
+                Website URL
               </label>
               <input
                 type="url"
-                value={photoUrl}
-                onChange={(e) => setPhotoUrl(e.target.value)}
-                placeholder="https://..."
-                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                className={inputClass}
               />
             </div>
+
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                LinkedIn URL
+              <label className="block text-xs font-semibold text-[#18181B]">
+                Short Bio
               </label>
-              <input
-                type="url"
-                value={linkedin}
-                onChange={(e) => setLinkedin(e.target.value)}
-                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
+              <textarea
+                rows={3}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                className="mt-1.5 w-full rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] p-4 text-sm text-[#18181B] placeholder:text-[#6B7280] focus:border-[#18181B] focus:bg-white focus:outline-none"
               />
             </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                X / Twitter URL
-              </label>
-              <input
-                type="url"
-                value={twitter}
-                onChange={(e) => setTwitter(e.target.value)}
-                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-          </div>
 
-          <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-              Website URL
-            </label>
-            <input
-              type="url"
-              value={website}
-              onChange={(e) => setWebsite(e.target.value)}
-              className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-              Short Bio
-            </label>
-            <textarea
-              rows={3}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex h-11 items-center justify-center rounded-xl bg-[#7C3AED] px-6 text-sm font-semibold text-white hover:bg-[#6D28D9] hover:text-white disabled:opacity-50"
-          >
-            {saving ? "Saving..." : "Save Speaker"}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex h-10 items-center justify-center rounded-full bg-[#18181B] px-6 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            >
+              {saving ? "Saving..." : "Save Speaker"}
+            </button>
+          </form>
+        </BentoCard>
       )}
 
       {loading ? (
-        <div className="py-10 font-mono text-xs text-muted-foreground">
-          Loading speakers...
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {[1, 2].map((i) => (
+            <div key={i} className="h-36 animate-pulse rounded-3xl bg-white" />
+          ))}
         </div>
       ) : speakers.length === 0 ? (
-        <div className="border-b border-border py-14">
-          <p className="text-lg font-medium text-foreground">
+        <BentoCard className="p-12 text-center">
+          <Microphone size={28} weight="duotone" className="mx-auto text-[#6B7280]" />
+          <p className="mt-3 text-base font-semibold text-[#18181B]">
             No speakers added yet.
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Build your reusable speaker directory here and attach speakers to
-            event sessions.
+          <p className="mt-1 text-sm text-[#6B7280]">
+            Build your reusable speaker directory here and attach speakers to event sessions.
           </p>
-        </div>
+        </BentoCard>
       ) : (
-        <div className="divide-y divide-border border-b border-border">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {speakers.map((sp) => (
-            <div
+            <BentoCard
               key={sp.id}
-              className="flex items-start justify-between gap-4 py-6"
+              className="flex items-start justify-between gap-4 p-6"
             >
               <div className="flex items-start gap-4">
                 {sp.photo_url ? (
                   <img
                     src={sp.photo_url}
                     alt={sp.name}
-                    className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                    className="h-12 w-12 shrink-0 rounded-full object-cover"
                   />
                 ) : (
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface-elevated font-mono text-sm font-semibold text-[#7C3AED] dark:text-[#9878FF]">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#18181B] text-sm font-bold text-[#D4F65B]">
                     {sp.name[0]?.toUpperCase()}
                   </span>
                 )}
                 <div>
-                  <h2 className="text-lg font-semibold text-foreground">
+                  <h2 className="text-lg font-bold text-[#18181B]">
                     {sp.name}
                   </h2>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-[#6B7280]">
                     {sp.title}
                     {sp.organization ? ` · ${sp.organization}` : ""}
                   </p>
                   {sp.bio && (
-                    <p className="mt-2 max-w-2xl text-sm text-foreground/80">
+                    <p className="mt-2 max-w-2xl text-sm text-[#6B7280]">
                       {sp.bio}
                     </p>
                   )}
@@ -277,11 +283,11 @@ export default function SpeakersLibraryPage() {
                 type="button"
                 onClick={() => handleDelete(sp.id)}
                 aria-label="Delete speaker"
-                className="text-muted-foreground hover:text-red-400"
+                className="rounded-full border border-[#E5E7EB] p-2 text-[#6B7280] hover:border-red-300 hover:text-red-600"
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash size={14} />
               </button>
-            </div>
+            </BentoCard>
           ))}
         </div>
       )}

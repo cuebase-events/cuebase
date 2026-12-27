@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useParams } from "next/navigation";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "@phosphor-icons/react";
 import { EventWorkspaceShell } from "@/components/dashboard/EventWorkspaceShell";
 import { v1Fetch, type EventOut } from "@/lib/api";
 

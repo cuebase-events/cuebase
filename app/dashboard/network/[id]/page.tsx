@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
-  BarChart3,
-  Building2,
+  ChartBar,
+  Buildings,
   CalendarPlus,
-  Layers,
+  Stack,
   Megaphone,
-  Settings,
-  Unlink,
-} from "lucide-react";
+  Gear,
+  LinkBreak,
+} from "@phosphor-icons/react";
 import { v1Fetch, type GroupOut } from "@/lib/api";
 
 interface OrganizationOut {
@@ -325,12 +325,12 @@ function NetworkWorkspaceContent() {
       <div className="mt-6 flex flex-wrap gap-2 border-b border-border pb-3">
         {(
           [
-            ["overview", "Overview & Analytics", BarChart3],
-            ["groups", `Linked Groups (${org.groups.length})`, Layers],
+            ["overview", "Overview & Analytics", ChartBar],
+            ["groups", `Linked Groups (${org.groups.length})`, Stack],
             ["publish", "Cross-Group Publishing", CalendarPlus],
             ["announcements", "Broadcasts", Megaphone],
-            ["settings", "Branding & Domain", Settings],
-          ] as [TabKey, string, typeof Building2][]
+            ["settings", "Branding & Domain", Gear],
+          ] as [TabKey, string, typeof Buildings][]
         ).map(([key, label, Icon]) => (
           <button
             key={key}
@@ -484,7 +484,7 @@ function NetworkWorkspaceContent() {
                           onClick={() => handleDetachGroup(g.id)}
                           className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1 font-mono text-xs text-muted-foreground hover:text-red-400"
                         >
-                          <Unlink className="h-3 w-3" />
+                          <LinkBreak size={12} />
                           <span>Detach</span>
                         </button>
                       </div>

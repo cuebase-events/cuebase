@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Download, Search } from "lucide-react";
+import { DownloadSimple, MagnifyingGlass } from "@phosphor-icons/react";
 import { EventWorkspaceShell } from "@/components/dashboard/EventWorkspaceShell";
 import {
   API_V1_URL,
@@ -109,7 +109,7 @@ function AttendeesContent({ event }: { event: EventOut }) {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 sm:w-72">
-          <Search className="h-4 w-4 text-muted-foreground" />
+          <MagnifyingGlass size={16} className="text-muted-foreground" />
           <input
             type="text"
             value={search}
@@ -124,7 +124,7 @@ function AttendeesContent({ event }: { event: EventOut }) {
           onClick={handleExport}
           className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 font-mono text-xs font-semibold text-foreground hover:border-[#7C3AED]"
         >
-          <Download className="h-3.5 w-3.5" />
+          <DownloadSimple size={15} />
           <span>Export CSV</span>
         </button>
       </div>

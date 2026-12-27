@@ -5,21 +5,26 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  BarChart3,
-  Calendar,
+  ChartBar,
+  CalendarBlank,
   Check,
-  ExternalLink,
+  ArrowUpRight,
   Megaphone,
-  MessageSquare,
+  ChatText,
   Plus,
-  Settings,
+  Gear,
   Shield,
-  Trash2,
+  Trash,
   UserMinus,
-  Users,
+  UsersThree,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { v1Fetch, type EventOut, type GroupMemberOut, type GroupOut } from "@/lib/api";
+import {
+  BentoCard,
+  DarkAnchorCard,
+  StatusPill,
+} from "@/components/ui/BentoPrimitives";
 
 interface GroupCapabilities {
   group_id: string;
@@ -344,97 +349,101 @@ function GroupWorkspaceContent() {
   ).length;
 
   return (
-    <div className="px-4 py-10 sm:px-6 lg:px-10">
-      <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
+    <div className="space-y-6 pb-8">
+      <BentoCard className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-end">
         <div>
           <Link
             href="/dashboard/groups"
-            className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B7280] hover:text-[#18181B]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft size={14} />
             <span>All Groups</span>
           </Link>
-          <h1 className="mt-2 font-display text-3xl font-bold text-foreground">
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#18181B]">
             {group.name}
           </h1>
-          <p className="mt-1 font-mono text-xs text-muted-foreground">
-            {group.category} · {group.location} · Role: {caps?.my_role || group.my_role} · Owner Plan:{" "}
-            <span className="text-[#7C3AED] dark:text-[#9878FF]">
-              {caps?.owner_plan_code || "FREE"}
-            </span>
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <StatusPill tone="lavender">{group.category}</StatusPill>
+            <StatusPill tone="neutral">{group.location}</StatusPill>
+            <StatusPill tone="lime">
+              {caps?.my_role || group.my_role}
+            </StatusPill>
+            <StatusPill tone="charcoal">
+              Plan: {caps?.owner_plan_code || "FREE"}
+            </StatusPill>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/groups/${group.slug}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-medium text-foreground hover:border-[#7C3AED]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-semibold text-[#18181B] hover:border-[#18181B]/30"
           >
-            <ExternalLink className="h-3.5 w-3.5" />
+            <ArrowUpRight size={14} />
             <span>Public Page</span>
           </Link>
           {isManager && (
             <Link
               href={`/dashboard/events/new?group_id=${group.id}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#7C3AED] px-4 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#D4F65B] px-5 text-xs font-bold text-[#18181B] hover:opacity-90"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus size={14} weight="bold" />
               <span>Create Group Event</span>
             </Link>
           )}
         </div>
-      </div>
+      </BentoCard>
 
       {/* Subscription Capability Banner */}
       {caps && caps.owner_plan_code === "FREE" && (
-        <div className="mt-6 flex flex-col justify-between gap-3 rounded-xl border border-[#7C3AED]/30 bg-[#7C3AED]/5 px-4 py-3 sm:flex-row sm:items-center">
-          <p className="text-xs text-foreground">
-            <strong>Free Plan Group Limits:</strong>{" "}
+        <DarkAnchorCard className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
+          <p className="text-xs text-zinc-300 tabular-nums">
+            <strong className="text-[#D4F65B]">Free Plan Group Limits:</strong>{" "}
             {organizerCount}/{caps.max_organizers ?? 1} extra organizer ·{" "}
-            {volunteerCount}/{caps.max_volunteers ?? 4} volunteers (inherited by all group events). Upgrade to Organizer Plus or Network for unlimited team members, custom branding &amp; advanced analytics.
+            {volunteerCount}/{caps.max_volunteers ?? 4} volunteers (inherited by all group events). Upgrade to Organizer Plus or Network for unlimited team members &amp; custom branding.
           </p>
           <Link
             href="/dashboard/billing"
-            className="shrink-0 font-mono text-xs font-semibold text-[#7C3AED] underline dark:text-[#9878FF]"
+            className="inline-flex h-9 shrink-0 items-center rounded-full bg-[#D4F65B] px-4 text-xs font-bold text-[#18181B]"
           >
             Manage Plan →
           </Link>
-        </div>
+        </DarkAnchorCard>
       )}
 
       {err && (
-        <div className="mt-4 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-xs text-red-400">
+        <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           {err}
         </div>
       )}
       {notice && (
-        <div className="mt-4 rounded-xl border border-[#7C3AED]/30 bg-[#7C3AED]/10 px-4 py-3 text-xs text-[#7C3AED] dark:text-[#9878FF]">
+        <div className="rounded-2xl border border-[#D4F65B] bg-[#D4F65B]/25 px-4 py-3 text-xs font-semibold text-[#18181B]">
           {notice}
         </div>
       )}
 
       {/* Tabs */}
-      <div className="mt-6 flex flex-wrap gap-2 border-b border-border pb-3">
+      <div className="flex flex-wrap gap-2">
         {(
           [
-            ["overview", "Overview & Analytics", BarChart3],
-            ["members", `Members & Team (${members.length})`, Users],
-            ["events", `Events (${events.length})`, Calendar],
+            ["overview", "Overview & Analytics", ChartBar],
+            ["members", `Members & Team (${members.length})`, UsersThree],
+            ["events", `Events (${events.length})`, CalendarBlank],
             ["comms", "Announcements & Discussions", Megaphone],
-            ...(isManager ? [["settings", "Settings & Branding", Settings]] : []),
-          ] as [TabKey, string, typeof Users][]
+            ...(isManager ? [["settings", "Settings & Branding", Gear]] : []),
+          ] as [TabKey, string, typeof UsersThree][]
         ).map(([key, label, Icon]) => (
           <button
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
               tab === key
-                ? "bg-[#7C3AED] text-white"
-                : "border border-border bg-surface text-muted-foreground hover:text-foreground"
+                ? "bg-[#18181B] text-white"
+                : "border border-[#E5E7EB] bg-white text-[#6B7280] hover:text-[#18181B]"
             }`}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <Icon size={14} weight={tab === key ? "duotone" : "regular"} />
             <span>{label}</span>
           </button>
         ))}
@@ -780,7 +789,7 @@ function GroupWorkspaceContent() {
 
             <div className="space-y-4 rounded-xl border border-border bg-surface p-5">
               <h2 className="inline-flex items-center gap-2 font-display text-base font-bold">
-                <MessageSquare className="h-4 w-4 text-[#7C3AED]" />
+                <ChatText size={16} className="text-[#18181B]" />
                 <span>Discussions ({discussions.length})</span>
               </h2>
               <form onSubmit={handlePostDiscussion} className="space-y-3">
@@ -978,7 +987,7 @@ function GroupWorkspaceContent() {
                   onClick={handleDeleteGroup}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-red-400/40 px-4 py-2 text-xs font-semibold text-red-400 hover:bg-red-400/10"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash size={14} />
                   <span>Delete Group</span>
                 </button>
               )}

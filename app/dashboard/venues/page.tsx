@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { MapPin, Plus, Trash2 } from "lucide-react";
-import { apiFetch, type Venue } from "@/lib/api";
+import { MapPin, Plus, Trash } from "@phosphor-icons/react";
+import { v1Fetch, type Venue } from "@/lib/api";
+import { BentoCard, StatusPill } from "@/components/ui/BentoPrimitives";
 
 export default function VenuesLibraryPage() {
   const [venues, setVenues] = useState<Venue[]>([]);
@@ -26,7 +27,7 @@ export default function VenuesLibraryPage() {
   const loadVenues = async () => {
     setLoading(true);
     try {
-      const data = await apiFetch<Venue[]>("/venues");
+      const data = await v1Fetch<Venue[]>("/venues");
       setVenues(data);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load venues");
@@ -45,7 +46,7 @@ export default function VenuesLibraryPage() {
     setSaving(true);
     setError(null);
     try {
-      await apiFetch("/venues", {
+      await v1Fetch("/venues", {
         method: "POST",
         body: JSON.stringify({
           name: name.trim(),
@@ -73,7 +74,7 @@ export default function VenuesLibraryPage() {
 
   const handleDeleteVenue = async (id: string) => {
     try {
-      await apiFetch(`/venues/${id}`, { method: "DELETE" });
+      await v1Fetch(`/venues/${id}`, { method: "DELETE" });
       await loadVenues();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to delete venue");
@@ -84,7 +85,7 @@ export default function VenuesLibraryPage() {
     const draft = roomDrafts[venueId];
     if (!draft?.name?.trim()) return;
     try {
-      await apiFetch(`/venues/${venueId}/rooms`, {
+      await v1Fetch(`/venues/${venueId}/rooms`, {
         method: "POST",
         body: JSON.stringify({
           name: draft.name.trim(),
@@ -104,149 +105,154 @@ export default function VenuesLibraryPage() {
 
   const handleDeleteRoom = async (venueId: string, roomId: string) => {
     try {
-      await apiFetch(`/venues/${venueId}/rooms/${roomId}`, { method: "DELETE" });
+      await v1Fetch(`/venues/${venueId}/rooms/${roomId}`, { method: "DELETE" });
       await loadVenues();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to delete room");
     }
   };
 
+  const inputClass =
+    "mt-1.5 h-11 w-full rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] px-4 text-sm text-[#18181B] placeholder:text-[#6B7280] focus:border-[#18181B] focus:bg-white focus:outline-none";
+
   return (
-    <div>
-      <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
+    <div className="space-y-6 pb-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
-            Organizer Library
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+          <StatusPill tone="lavender">Organizer Library</StatusPill>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#18181B]">
             Venues &amp; Rooms
           </h1>
+          <p className="mt-1 text-sm text-[#6B7280]">
+            Maintain reusable venues and halls to assign across events and sessions.
+          </p>
         </div>
 
         <button
           type="button"
           onClick={() => setShowForm((prev) => !prev)}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#7C3AED] px-5 text-sm font-semibold text-white hover:bg-[#6D28D9] hover:text-white"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[#D4F65B] px-5 text-xs font-bold text-[#18181B] hover:opacity-90"
         >
-          <Plus className="h-4 w-4 text-white" />
+          <Plus size={14} weight="bold" />
           <span>{showForm ? "Cancel" : "Add Venue"}</span>
         </button>
       </div>
 
       {error && (
-        <div className="mt-4 border-l-2 border-red-400 pl-3 text-sm text-red-300">
+        <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           {error}
         </div>
       )}
 
       {showForm && (
-        <form
-          onSubmit={handleCreateVenue}
-          className="mt-6 space-y-5 border-b border-border pb-8"
-        >
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Venue Name *
-              </label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Turing Auditorium"
-                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
+        <BentoCard className="p-6 sm:p-7">
+          <form onSubmit={handleCreateVenue} className="space-y-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Venue Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Turing Auditorium"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  City *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="Bengaluru"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Street Address
+                </label>
+                <input
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="100 Feet Road, Indiranagar"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Total Capacity
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={totalCapacity}
+                  onChange={(e) => setTotalCapacity(Number(e.target.value))}
+                  className={`${inputClass} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Google Maps URL
+                </label>
+                <input
+                  type="url"
+                  value={mapUrl}
+                  onChange={(e) => setMapUrl(e.target.value)}
+                  placeholder="https://maps.google.com/..."
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Notes
+                </label>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Gate 2 entry, AV support available"
+                  className={inputClass}
+                />
+              </div>
             </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                City *
-              </label>
-              <input
-                type="text"
-                required
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="Bengaluru"
-                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Street Address
-              </label>
-              <input
-                type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="100 Feet Road, Indiranagar"
-                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Total Capacity
-              </label>
-              <input
-                type="number"
-                min={1}
-                value={totalCapacity}
-                onChange={(e) => setTotalCapacity(Number(e.target.value))}
-                className="mt-2 w-full border-b border-border bg-transparent pb-2 font-mono text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Google Maps URL
-              </label>
-              <input
-                type="url"
-                value={mapUrl}
-                onChange={(e) => setMapUrl(e.target.value)}
-                placeholder="https://maps.google.com/..."
-                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Notes
-              </label>
-              <input
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Gate 2 entry, AV support available"
-                className="mt-2 w-full border-b border-border bg-transparent pb-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-          </div>
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex h-11 items-center justify-center rounded-xl bg-[#7C3AED] px-6 text-sm font-semibold text-white hover:bg-[#6D28D9] hover:text-white disabled:opacity-50"
-          >
-            {saving ? "Saving..." : "Save Venue"}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex h-10 items-center justify-center rounded-full bg-[#18181B] px-6 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            >
+              {saving ? "Saving..." : "Save Venue"}
+            </button>
+          </form>
+        </BentoCard>
       )}
 
       {loading ? (
-        <div className="py-10 font-mono text-xs text-muted-foreground">
-          Loading venues...
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {[1, 2].map((i) => (
+            <div key={i} className="h-44 animate-pulse rounded-3xl bg-white" />
+          ))}
         </div>
       ) : venues.length === 0 ? (
-        <div className="border-b border-border py-14">
-          <p className="text-lg font-medium text-foreground">
+        <BentoCard className="p-12 text-center">
+          <MapPin size={28} weight="duotone" className="mx-auto text-[#6B7280]" />
+          <p className="mt-3 text-base font-semibold text-[#18181B]">
             No venues saved yet.
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Add reusable venues and rooms/halls here, then attach them to any
-            event or session schedule.
+          <p className="mt-1 text-sm text-[#6B7280]">
+            Add reusable venues and rooms/halls here, then attach them to any event or session.
           </p>
-        </div>
+        </BentoCard>
       ) : (
-        <div className="divide-y divide-border border-b border-border">
+        <div className="space-y-4">
           {venues.map((v) => {
             const draft = roomDrafts[v.id] || {
               name: "",
@@ -254,11 +260,11 @@ export default function VenuesLibraryPage() {
               floor: "",
             };
             return (
-              <div key={v.id} className="py-8">
+              <BentoCard key={v.id} className="p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2 font-mono text-xs text-[#7C3AED] dark:text-[#9878FF]">
-                      <MapPin className="h-3.5 w-3.5" />
+                    <div className="flex items-center gap-2 text-xs text-[#6B7280]">
+                      <MapPin size={14} />
                       <span>{v.city || "City TBA"}</span>
                       <span className="text-muted-foreground">·</span>
                       <span className="text-muted-foreground">
@@ -278,7 +284,7 @@ export default function VenuesLibraryPage() {
                     aria-label="Delete venue"
                     className="text-muted-foreground hover:text-red-400"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash size={15} />
                   </button>
                 </div>
 
@@ -360,7 +366,7 @@ export default function VenuesLibraryPage() {
                     </button>
                   </div>
                 </div>
-              </div>
+              </BentoCard>
             );
           })}
         </div>

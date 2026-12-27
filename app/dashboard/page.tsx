@@ -3,19 +3,26 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
-  Building2,
-  Calendar,
+  ArrowUpRight,
+  CalendarBlank,
   Check,
   Copy,
-  ExternalLink,
+  MapPin,
+  Microphone,
   Plus,
-  Trash2,
-  Users,
+  QrCode,
+  Trash,
+  UsersThree,
+  Warning,
   X,
   XCircle,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { v1Fetch, type EventOut } from "@/lib/api";
+import {
+  BentoCard,
+  DarkAnchorCard,
+  StatusPill,
+} from "@/components/ui/BentoPrimitives";
 
 interface OrganizerOverview {
   total_events: number;
@@ -91,358 +98,530 @@ export default function DashboardOverviewPage() {
   };
 
   const handleDelete = async (ev: EventOut) => {
-    if (!window.confirm(`Delete "${ev.title}" permanently?`)) return;
+    if (!window.confirm(`Delete "${ev.title}"?`)) return;
     await v1Fetch(`/events/${ev.id}`, { method: "DELETE" });
     await loadData();
   };
 
-  const visibleEvents = events.filter(
-    (e) => filter === "ALL" || e.status === filter
+  const filteredEvents = events.filter((ev) =>
+    filter === "ALL" ? true : ev.status === filter
   );
 
+  const freeRegs = events
+    .filter((e) => e.is_free)
+    .reduce((acc, e) => acc + (e.registered_count || 0), 0);
+  const paidRegs = events
+    .filter((e) => !e.is_free)
+    .reduce((acc, e) => acc + (e.registered_count || 0), 0);
+  const totalRegs = overview?.total_registrations ?? freeRegs + paidRegs;
+  const freePct = totalRegs > 0 ? Math.round((freeRegs / totalRegs) * 100) : 0;
+  const paidPct = totalRegs > 0 ? 100 - freePct : 0;
+
+  // Net revenue = gross minus 4% inclusive fee
+  const grossPaise = overview?.ticket_revenue_paise ?? 0;
+  const netPaise = Math.round(grossPaise * 0.96);
+
+  // Category breakdown (top 3)
+  const catCounts = new Map<string, number>();
+  events.forEach((ev) => {
+    catCounts.set(ev.category, (catCounts.get(ev.category) || 0) + ev.registered_count);
+  });
+  const topCategories = Array.from(catCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
+
+  // Dot-matrix check-in velocity (7 cols x 5 rows = 35 cells)
+  const attendanceRate = overview?.attendance_rate_pct ?? 0;
+  const filledDots = Math.round((attendanceRate / 100) * 35);
+
+  // Registrations over time (up to 7 recent events as bars)
+  const seriesSource = events.slice(0, 7).reverse();
+  const maxBar = Math.max(1, ...seriesSource.map((e) => e.registered_count || 0));
+
   return (
-    <div className="px-6 py-8 lg:px-10 lg:py-10">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
+    <div className="space-y-6 pb-8">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
-            Organizer Workspace
-          </p>
-          <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Operations Dashboard
+          <h1 className="text-3xl font-bold tracking-tight text-[#18181B]">
+            Event Overview
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Monitor registrations, coordinate teams, manage checkpoints, and run live events.
+          <p className="mt-1 text-sm text-[#6B7280]">
+            Real-time registrations, gate check-ins, and event operations.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/dashboard/venues"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-semibold text-[#18181B] hover:border-[#18181B]/30"
+          >
+            <MapPin size={15} weight="duotone" />
+            <span>Venues</span>
+          </Link>
+          <Link
+            href="/dashboard/speakers"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-semibold text-[#18181B] hover:border-[#18181B]/30"
+          >
+            <Microphone size={15} weight="duotone" />
+            <span>Speakers</span>
+          </Link>
           <Link
             href="/dashboard/groups"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-4 text-xs font-semibold text-foreground hover:border-[#7C3AED]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-semibold text-[#18181B] hover:border-[#18181B]/30"
           >
-            <Users className="h-3.5 w-3.5 text-[#2EC4B6]" />
-            <span>Communities</span>
+            <UsersThree size={15} weight="duotone" />
+            <span>Groups</span>
           </Link>
           <Link
             href="/dashboard/events/new"
-            className="crayon-btn inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#7C3AED] px-5 text-xs font-semibold text-white"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#D4F65B] px-5 text-xs font-semibold text-[#18181B] hover:opacity-90"
           >
-            <Plus className="h-4 w-4" />
+            <Plus size={14} weight="bold" />
             <span>Create Event</span>
           </Link>
         </div>
       </div>
 
-      {/* Top KPI Row */}
-      {overview && (
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
-          {[
-            ["Total Events", overview.total_events, "text-foreground"],
-            ["Published", overview.published_events, "text-[#7C3AED] dark:text-[#9878FF]"],
-            ["Registrations", overview.total_registrations, "text-foreground"],
-            ["Unique Attendees", overview.unique_attendees, "text-[#2EC4B6]"],
-            ["Attendance Rate", `${overview.attendance_rate_pct}%`, "text-foreground"],
-            ["Ticket Revenue", `₹${(overview.ticket_revenue_paise / 100).toLocaleString("en-IN")}`, "text-foreground"],
-          ].map(([label, val, cls]) => (
-            <div
-              key={String(label)}
-              className="rounded-xl border border-border bg-surface p-5"
-            >
-              <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                {label}
-              </p>
-              <p className={`mt-2 font-display text-3xl font-bold ${cls}`}>
-                {val}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-
       {err && (
-        <div className="mt-6 rounded-xl border border-[#FF6B6B]/40 bg-[#FF6B6B]/10 px-4 py-3 text-xs text-[#FF6B6B]">
+        <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           {err}
         </div>
       )}
 
-      {/* Main 2-Column Dashboard Grid */}
-      <div className="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-12">
-        {/* Left 8 cols: Managed Events Table */}
-        <section className="xl:col-span-8">
-          <div className="rounded-xl border border-border bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-4">
-              <h2 className="font-display text-lg font-bold text-foreground">
-                Managed Events ({visibleEvents.length})
-              </h2>
-              <div className="flex gap-1.5 font-mono text-xs">
-                {(["ALL", "PUBLISHED", "DRAFT", "CANCELLED"] as const).map((st) => (
+      {/* Pending Invitations */}
+      {invitations.length > 0 && (
+        <BentoCard className="border-[#D4F65B] bg-[#D4F65B]/15 p-5">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#18181B]">
+            Pending Team Invitations ({invitations.length})
+          </p>
+          <div className="mt-3 space-y-2">
+            {invitations.map((inv) => (
+              <div
+                key={inv.id}
+                className="flex flex-col justify-between gap-2 rounded-2xl bg-white p-3.5 sm:flex-row sm:items-center"
+              >
+                <div className="text-xs">
+                  <span className="font-bold text-[#18181B]">
+                    {inv.event_title}
+                  </span>{" "}
+                  <span className="text-[#6B7280]">
+                    · Role: {inv.role.replace("_", " ")}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
                   <button
-                    key={st}
                     type="button"
-                    onClick={() => setFilter(st)}
-                    className={`rounded-lg px-3 py-1.5 ${
-                      filter === st
-                        ? "bg-[#7C3AED] font-semibold text-white"
-                        : "border border-border text-muted-foreground hover:text-foreground"
-                    }`}
+                    onClick={() => handleInvitation(inv.id, "accept")}
+                    className="inline-flex h-8 items-center gap-1 rounded-full bg-[#D4F65B] px-3.5 text-xs font-semibold text-[#18181B]"
                   >
-                    {st}
+                    <Check size={13} weight="bold" />
+                    <span>Accept</span>
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => handleInvitation(inv.id, "decline")}
+                    className="inline-flex h-8 items-center gap-1 rounded-full border border-[#E5E7EB] px-3 text-xs font-semibold text-[#6B7280]"
+                  >
+                    <X size={13} />
+                    <span>Decline</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </BentoCard>
+      )}
+
+      {/* Overview Bento Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="h-72 animate-pulse rounded-3xl bg-white lg:col-span-5" />
+          <div className="h-72 animate-pulse rounded-3xl bg-white lg:col-span-3" />
+          <div className="h-72 animate-pulse rounded-3xl bg-white lg:col-span-4" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          {/* Left Wide White Card: Registration Breakdown */}
+          <BentoCard className="flex flex-col justify-between p-6 lg:col-span-5 lg:row-span-2">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-[#18181B]">
+                  Registration Breakdown
+                </span>
+                <StatusPill tone="lime" className="tabular-nums">
+                  {overview?.total_events ?? 0} events
+                </StatusPill>
+              </div>
+
+              <div className="mt-4 flex items-baseline gap-2">
+                <span className="text-4xl font-bold tracking-tight text-[#18181B] tabular-nums">
+                  {totalRegs}
+                </span>
+                <span className="text-xs font-medium text-[#6B7280]">
+                  total registrations
+                </span>
+              </div>
+
+              {/* Horizontal Stacked Progress Bar: Free vs Paid */}
+              <div className="mt-5">
+                <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#F3F4F6]">
+                  <div
+                    className="h-full bg-[#B7B1F2]"
+                    style={{ width: `${freePct}%` }}
+                  />
+                  <div
+                    className="h-full bg-[#18181B]"
+                    style={{ width: `${paidPct}%` }}
+                  />
+                </div>
+                <div className="mt-2.5 flex items-center justify-between text-xs text-[#6B7280] tabular-nums">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#B7B1F2]" />
+                    Free ({freeRegs})
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#18181B]" />
+                    Paid ({paidRegs})
+                  </span>
+                </div>
               </div>
             </div>
 
-            {loading ? (
-              <div className="space-y-3 p-6">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-16 animate-pulse rounded-lg bg-muted" />
-                ))}
-              </div>
-            ) : visibleEvents.length === 0 ? (
-              <div className="px-6 py-16 text-center">
-                <Calendar className="mx-auto h-8 w-8 text-muted-foreground" />
-                <p className="mt-3 text-base font-semibold text-foreground">
-                  No events in this view
+            {/* 3 Horizontal Progress Bars for Top Categories */}
+            <div className="mt-6 space-y-3.5 border-t border-[#E5E7EB] pt-5">
+              {topCategories.length === 0 ? (
+                <p className="text-xs text-[#6B7280]">
+                  Category breakdown appears once events receive registrations.
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Create a standalone event or host one inside a community.
-                </p>
-                <Link
-                  href="/dashboard/events/new"
-                  className="crayon-btn mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-[#7C3AED] px-6 text-xs font-semibold text-white"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Create Event</span>
-                </Link>
-              </div>
-            ) : (
-              <div className="divide-y divide-border">
-                {visibleEvents.map((ev) => (
-                  <div
-                    key={ev.id}
-                    className="flex flex-col justify-between gap-4 px-6 py-5 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
-                        <span
-                          className={
-                            ev.status === "PUBLISHED"
-                              ? "font-semibold text-[#2EC4B6]"
-                              : ev.status === "CANCELLED"
-                                ? "font-semibold text-[#FF6B6B]"
-                                : "text-muted-foreground"
-                          }
-                        >
-                          {ev.status}
+              ) : (
+                topCategories.map(([cat, count], idx) => {
+                  const pct =
+                    totalRegs > 0 ? Math.round((count / totalRegs) * 100) : 0;
+                  const barColor =
+                    idx === 0
+                      ? "bg-[#B7B1F2]"
+                      : idx === 1
+                        ? "bg-[#18181B]"
+                        : "bg-[#D4F65B]";
+                  return (
+                    <div key={cat}>
+                      <div className="flex items-center justify-between text-xs tabular-nums">
+                        <span className="font-semibold text-[#18181B]">
+                          {cat}
                         </span>
-                        <span className="text-muted-foreground/40">·</span>
-                        <span className="text-[#7C3AED] dark:text-[#9878FF]">
-                          {ev.group ? ev.group.name : "Standalone"}
-                        </span>
-                        <span className="text-muted-foreground/40">·</span>
-                        <span className="text-muted-foreground">
-                          {new Date(ev.start_at).toLocaleDateString("en-IN", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </span>
-                        <span className="text-muted-foreground/40">·</span>
-                        <span className="inline-flex items-center gap-1 text-muted-foreground">
-                          <Users className="h-3 w-3" />
-                          {ev.capacity != null
-                            ? `${ev.registered_count}/${ev.capacity}`
-                            : `${ev.registered_count}`}
+                        <span className="font-semibold text-[#6B7280]">
+                          {pct}% ({count})
                         </span>
                       </div>
-
-                      <Link
-                        href={`/dashboard/events/${ev.id}`}
-                        className="mt-1.5 block truncate font-display text-lg font-bold text-foreground hover:text-[#7C3AED]"
-                      >
-                        {ev.title}
-                      </Link>
+                      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#F3F4F6]">
+                        <div
+                          className={`h-full rounded-full ${barColor}`}
+                          style={{ width: `${Math.max(pct, 4)}%` }}
+                        />
+                      </div>
                     </div>
-
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <Link
-                        href={`/dashboard/events/${ev.id}`}
-                        className="rounded-lg bg-[#7C3AED]/10 px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#7C3AED] hover:bg-[#7C3AED] hover:text-white dark:text-[#9878FF]"
-                      >
-                        Open Workspace
-                      </Link>
-
-                      <Link
-                        href={`/dashboard/events/${ev.id}/checkin`}
-                        className="rounded-lg border border-border px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-foreground hover:border-[#2EC4B6]"
-                      >
-                        QR Desk
-                      </Link>
-
-                      {ev.status === "PUBLISHED" && (
-                        <Link
-                          href={`/events/${ev.slug}`}
-                          title="Public Page"
-                          className="inline-flex items-center rounded-lg border border-border p-2 text-muted-foreground hover:text-foreground"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </Link>
-                      )}
-
-                      {ev.status !== "CANCELLED" && (
-                        <button
-                          type="button"
-                          onClick={() => handlePublishToggle(ev)}
-                          className="rounded-lg border border-border px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-foreground hover:border-[#7C3AED]"
-                        >
-                          {ev.status === "PUBLISHED" ? "Unpublish" : "Publish"}
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicate(ev)}
-                        title="Duplicate event"
-                        className="rounded-lg border border-border p-2 text-muted-foreground hover:text-foreground"
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                      </button>
-
-                      {ev.status !== "CANCELLED" && (
-                        <button
-                          type="button"
-                          onClick={() => handleCancel(ev)}
-                          title="Cancel event"
-                          className="rounded-lg border border-border p-2 text-muted-foreground hover:text-[#FF8C42]"
-                        >
-                          <XCircle className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(ev)}
-                        title="Delete event"
-                        className="rounded-lg border border-border p-2 text-muted-foreground hover:text-[#FF6B6B]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Right 4 cols: Operational Panel */}
-        <aside className="space-y-6 xl:col-span-4">
-          {/* Quick Actions */}
-          <div className="rounded-xl border border-border bg-surface p-6">
-            <h2 className="font-display text-base font-bold text-foreground">
-              Quick Actions
-            </h2>
-            <div className="mt-4 grid grid-cols-1 gap-2.5">
-              <Link
-                href="/dashboard/events/new"
-                className="flex items-center justify-between rounded-lg border border-border bg-background px-4 py-3 text-xs font-semibold text-foreground hover:border-[#7C3AED]"
-              >
-                <span>Create New Event</span>
-                <Plus className="h-4 w-4 text-[#7C3AED]" />
-              </Link>
-              <Link
-                href="/dashboard/groups"
-                className="flex items-center justify-between rounded-lg border border-border bg-background px-4 py-3 text-xs font-semibold text-foreground hover:border-[#2EC4B6]"
-              >
-                <span>Manage Communities</span>
-                <Users className="h-4 w-4 text-[#2EC4B6]" />
-              </Link>
-              <Link
-                href="/dashboard/network"
-                className="flex items-center justify-between rounded-lg border border-border bg-background px-4 py-3 text-xs font-semibold text-foreground hover:border-[#FF6B6B]"
-              >
-                <span>Network Operations</span>
-                <Building2 className="h-4 w-4 text-[#FF6B6B]" />
-              </Link>
+                  );
+                })
+              )}
             </div>
+          </BentoCard>
+
+          {/* Center Stacked White Cards: Checked In + Net Revenue */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1">
+            <BentoCard className="flex flex-col justify-between p-6">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B7280]">
+                  <QrCode size={15} weight="duotone" />
+                  <span>Checked In</span>
+                </span>
+                <StatusPill tone="lime" className="tabular-nums">
+                  {attendanceRate.toFixed(0)}%
+                </StatusPill>
+              </div>
+              <div className="mt-4">
+                <p className="text-3xl font-bold tracking-tight text-[#18181B] tabular-nums">
+                  {overview?.unique_attendees ?? 0}{" "}
+                  <span className="text-base font-medium text-[#6B7280]">
+                    / {totalRegs}
+                  </span>
+                </p>
+                <p className="mt-1 text-xs text-[#6B7280] tabular-nums">
+                  {overview?.active_volunteers ?? 0} active volunteers
+                </p>
+              </div>
+            </BentoCard>
+
+            <BentoCard className="flex flex-col justify-between p-6">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#6B7280]">
+                  Net Revenue
+                </span>
+                <StatusPill tone="neutral">After 4% fee</StatusPill>
+              </div>
+              <div className="mt-4">
+                <p className="text-3xl font-bold tracking-tight text-[#18181B] tabular-nums">
+                  ₹{(netPaise / 100).toFixed(0)}
+                </p>
+                <p className="mt-1 text-xs text-[#6B7280] tabular-nums">
+                  Gross ₹{(grossPaise / 100).toFixed(0)}
+                </p>
+              </div>
+            </BentoCard>
           </div>
 
-          {/* Pending Team Invitations */}
-          <div className="rounded-xl border border-border bg-surface p-6">
-            <h2 className="font-display text-base font-bold text-foreground">
-              Team Invitations ({invitations.length})
-            </h2>
-            {invitations.length === 0 ? (
-              <p className="mt-3 text-xs text-muted-foreground">
-                No pending event manager or volunteer invitations.
-              </p>
-            ) : (
-              <div className="mt-4 space-y-3">
-                {invitations.map((inv) => (
-                  <div
-                    key={inv.id}
-                    className="rounded-lg border border-border bg-background p-3.5"
-                  >
-                    <p className="text-sm font-semibold text-foreground">
-                      {inv.event_title}
-                    </p>
-                    <p className="mt-0.5 font-mono text-[11px] text-[#7C3AED]">
-                      {inv.role.replace("_", " ")}
-                    </p>
-                    <div className="mt-3 flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleInvitation(inv.id, "accept")}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#7C3AED] px-3 py-1.5 text-xs font-semibold text-white"
-                      >
-                        <Check className="h-3 w-3" />
-                        Accept
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleInvitation(inv.id, "decline")}
-                        className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-[#FF6B6B]"
-                      >
-                        <X className="h-3 w-3" />
-                        Decline
-                      </button>
+          {/* Right White Card: Check-in Velocity Dot-Matrix */}
+          <BentoCard className="flex flex-col justify-between p-6 lg:col-span-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-bold text-[#18181B]">
+                Check-in Velocity
+              </span>
+              <StatusPill tone="lime" className="tabular-nums">
+                {attendanceRate.toFixed(0)}% rate
+              </StatusPill>
+            </div>
+
+            <div className="mt-4 grid grid-cols-7 gap-2">
+              {Array.from({ length: 35 }).map((_, idx) => {
+                const active = idx < filledDots;
+                return (
+                  <span
+                    key={idx}
+                    className={`h-4 w-4 rounded-full ${
+                      active ? "bg-[#B7B1F2]" : "bg-[#F3F4F6]"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+
+            <p className="mt-4 text-xs text-[#6B7280]">
+              Checkpoint verification density across active events.
+            </p>
+          </BentoCard>
+
+          {/* Bottom-Right Dark Charcoal Anchor Card: Registrations Over Time */}
+          <DarkAnchorCard className="flex flex-col justify-between p-6 lg:col-span-7">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-sm font-bold text-white">
+                  Registrations by Event
+                </span>
+                <p className="mt-0.5 text-xs text-zinc-400">
+                  Recent events · Peak highlighted in lavender · Latest in lime
+                </p>
+              </div>
+              <span className="font-mono text-xs font-semibold text-[#D4F65B] tabular-nums">
+                {overview?.published_events ?? 0} live
+              </span>
+            </div>
+
+            <div className="mt-6 flex h-32 items-end gap-3">
+              {seriesSource.length === 0 ? (
+                <p className="text-xs text-zinc-400">
+                  Create an event to track registration activity.
+                </p>
+              ) : (
+                seriesSource.map((ev, idx) => {
+                  const isLatest = idx === seriesSource.length - 1;
+                  const isPeak =
+                    ev.registered_count === maxBar &&
+                    ev.registered_count > 0 &&
+                    !isLatest;
+                  const pct = Math.max(
+                    16,
+                    Math.round(((ev.registered_count || 0) / maxBar) * 100)
+                  );
+                  return (
+                    <div
+                      key={ev.id}
+                      className="flex flex-1 flex-col items-center gap-2"
+                    >
+                      <div className="flex h-24 w-full items-end">
+                        <div
+                          className={`w-full rounded-xl ${
+                            isLatest
+                              ? "bg-[#D4F65B]"
+                              : isPeak
+                                ? "bg-[#B7B1F2]"
+                                : "bar-striped"
+                          }`}
+                          style={{ height: `${pct}%` }}
+                          title={`${ev.title}: ${ev.registered_count}`}
+                        />
+                      </div>
+                      <span className="w-full truncate text-center text-[10px] text-zinc-400 tabular-nums">
+                        {ev.title.slice(0, 6)}
+                      </span>
                     </div>
-                  </div>
-                ))}
+                  );
+                })
+              )}
+            </div>
+          </DarkAnchorCard>
+        </div>
+      )}
+
+      {/* Operational Warnings */}
+      {overview && overview.warnings.length > 0 && (
+        <BentoCard className="p-5">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#18181B]">
+            <Warning size={16} weight="duotone" />
+            <span>Operational Attention ({overview.warnings.length})</span>
+          </div>
+          <div className="mt-3 divide-y divide-[#E5E7EB]">
+            {overview.warnings.slice(0, 4).map((w, idx) => (
+              <div
+                key={idx}
+                className="flex items-center justify-between py-2.5 text-xs"
+              >
+                <span className="text-[#6B7280]">
+                  <strong className="text-[#18181B]">{w.event_title}:</strong>{" "}
+                  {w.message}
+                </span>
+                <Link
+                  href={`/dashboard/events/${w.event_id}`}
+                  className="font-semibold text-[#18181B] underline"
+                >
+                  Open
+                </Link>
               </div>
-            )}
+            ))}
+          </div>
+        </BentoCard>
+      )}
+
+      {/* Events List */}
+      <BentoCard className="p-6">
+        <div className="flex flex-col justify-between gap-3 border-b border-[#E5E7EB] pb-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <CalendarBlank size={18} weight="duotone" />
+            <h2 className="text-lg font-bold tracking-tight text-[#18181B]">
+              Your Events ({filteredEvents.length})
+            </h2>
           </div>
 
-          {/* Attention Items */}
-          <div className="rounded-xl border border-border bg-surface p-6">
-            <h2 className="font-display text-base font-bold text-foreground">
-              Needs Attention
-            </h2>
-            {!overview || overview.warnings.length === 0 ? (
-              <p className="mt-3 text-xs text-muted-foreground">
-                All published events have checkpoints configured.
-              </p>
-            ) : (
-              <div className="mt-4 space-y-2.5">
-                {overview.warnings.map((w) => (
-                  <Link
-                    key={w.event_id}
-                    href={`/dashboard/events/${w.event_id}/checkpoints`}
-                    className="block rounded-lg border border-[#FF8C42]/40 bg-[#FFD166]/15 p-3 text-xs text-foreground hover:border-[#FF8C42]"
-                  >
-                    <p className="flex items-center gap-1.5 font-semibold">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#FF8C42]" />
-                      <span className="truncate">{w.event_title}</span>
-                    </p>
-                    <p className="mt-1 text-muted-foreground">{w.message}</p>
-                  </Link>
-                ))}
-              </div>
-            )}
+          <div className="flex flex-wrap gap-1.5">
+            {(["ALL", "PUBLISHED", "DRAFT", "CANCELLED"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFilter(f)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  filter === f
+                    ? "bg-[#18181B] text-white"
+                    : "bg-[#F3F4F6] text-[#6B7280] hover:text-[#18181B]"
+                }`}
+              >
+                {f}
+              </button>
+            ))}
           </div>
-        </aside>
-      </div>
+        </div>
+
+        {filteredEvents.length === 0 ? (
+          <div className="py-12 text-center">
+            <p className="text-sm font-semibold text-[#18181B]">
+              No events in this filter
+            </p>
+            <Link
+              href="/dashboard/events/new"
+              className="mt-4 inline-flex h-10 items-center rounded-full bg-[#D4F65B] px-5 text-xs font-semibold text-[#18181B]"
+            >
+              Create Your First Event
+            </Link>
+          </div>
+        ) : (
+          <div className="divide-y divide-[#E5E7EB]">
+            {filteredEvents.map((ev) => (
+              <div
+                key={ev.id}
+                className="flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/dashboard/events/${ev.id}`}
+                      className="text-base font-bold text-[#18181B] hover:underline"
+                    >
+                      {ev.title}
+                    </Link>
+                    <StatusPill
+                      tone={
+                        ev.status === "PUBLISHED"
+                          ? "lime"
+                          : ev.status === "DRAFT"
+                            ? "lavender"
+                            : "charcoal"
+                      }
+                      className="px-2.5 py-0.5 text-[10px]"
+                    >
+                      {ev.status}
+                    </StatusPill>
+                  </div>
+                  <p className="mt-1 text-xs text-[#6B7280] tabular-nums">
+                    {new Date(ev.start_at).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}{" "}
+                    · {ev.registered_count} registered ·{" "}
+                    {ev.is_free ? "Free" : "Paid"}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/dashboard/events/${ev.id}`}
+                    className="inline-flex h-8 items-center rounded-full bg-[#18181B] px-3.5 text-xs font-semibold text-white"
+                  >
+                    Manage
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handlePublishToggle(ev)}
+                    className="inline-flex h-8 items-center rounded-full border border-[#E5E7EB] px-3 text-xs font-semibold text-[#18181B] hover:border-[#18181B]/40"
+                  >
+                    {ev.status === "PUBLISHED" ? "Unpublish" : "Publish"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDuplicate(ev)}
+                    title="Duplicate"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] text-[#6B7280] hover:text-[#18181B]"
+                  >
+                    <Copy size={14} />
+                  </button>
+                  <Link
+                    href={`/events/${ev.slug}`}
+                    title="Public Page"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] text-[#6B7280] hover:text-[#18181B]"
+                  >
+                    <ArrowUpRight size={14} />
+                  </Link>
+                  {ev.status !== "CANCELLED" && (
+                    <button
+                      type="button"
+                      onClick={() => handleCancel(ev)}
+                      title="Cancel Event"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] text-[#6B7280] hover:text-amber-600"
+                    >
+                      <XCircle size={14} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(ev)}
+                    title="Delete Event"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] text-[#6B7280] hover:text-red-600"
+                  >
+                    <Trash size={14} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </BentoCard>
     </div>
   );
 }

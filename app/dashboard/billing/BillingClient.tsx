@@ -1,8 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, CreditCard, Receipt, XCircle } from "lucide-react";
+import { Check, CreditCard, Receipt, XCircle } from "@phosphor-icons/react";
 import { v1Fetch } from "@/lib/api";
+import {
+  BentoCard,
+  DarkAnchorCard,
+  StatusPill,
+} from "@/components/ui/BentoPrimitives";
 
 declare global {
   interface Window {
@@ -200,47 +205,45 @@ export default function BillingClient() {
   };
 
   return (
-    <div className="px-6 py-8 lg:px-10 lg:py-10">
-      <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
+    <div className="space-y-6 pb-8">
+      <BentoCard className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
-            Subscription &amp; Invoices
-          </p>
-          <h1 className="mt-1.5 font-display text-3xl font-bold text-foreground">
+          <StatusPill tone="lavender">Subscription &amp; Invoices</StatusPill>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#18181B]">
             Plan &amp; Billing
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-[#6B7280]">
             Manage your active plan, upgrade via Razorpay, and view payment receipts.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-xl border border-border bg-surface p-1 text-xs font-semibold">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-full border border-[#E5E7EB] bg-[#F3F4F6] p-1 text-xs font-semibold">
             {(["MONTHLY", "YEARLY"] as const).map((b) => (
               <button
                 key={b}
                 type="button"
                 onClick={() => setBilling(b)}
-                className={`rounded-lg px-3.5 py-1.5 ${
+                className={`rounded-full px-3.5 py-1.5 ${
                   billing === b
-                    ? "bg-[#7C3AED] text-white"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-[#18181B] text-white"
+                    : "text-[#6B7280] hover:text-[#18181B]"
                 }`}
               >
                 {b === "MONTHLY" ? "Monthly" : "Yearly"}
               </button>
             ))}
           </div>
-          <div className="inline-flex rounded-xl border border-border bg-surface p-1 font-mono text-xs font-semibold">
+          <div className="inline-flex rounded-full border border-[#E5E7EB] bg-[#F3F4F6] p-1 font-mono text-xs font-semibold">
             {(["INR", "USD"] as const).map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => setCurrency(c)}
-                className={`rounded-lg px-3 py-1.5 ${
+                className={`rounded-full px-3 py-1.5 ${
                   currency === c
-                    ? "bg-[#FF6B6B] text-white"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-[#18181B] text-white"
+                    : "text-[#6B7280] hover:text-[#18181B]"
                 }`}
               >
                 {c}
@@ -248,37 +251,35 @@ export default function BillingClient() {
             ))}
           </div>
         </div>
-      </div>
+      </BentoCard>
 
       {err && (
-        <div className="mt-6 rounded-xl border border-[#FF6B6B]/40 bg-[#FF6B6B]/10 px-4 py-3 text-xs text-[#FF6B6B]">
+        <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           {err}
         </div>
       )}
       {msg && (
-        <div className="mt-6 rounded-xl border border-[#2EC4B6]/40 bg-[#2EC4B6]/10 px-4 py-3 text-xs text-[#2EC4B6]">
+        <div className="rounded-2xl border border-[#D4F65B] bg-[#D4F65B]/25 px-4 py-3 text-xs font-semibold text-[#18181B]">
           {msg}
         </div>
       )}
 
       {loading ? (
-        <div className="mt-8 h-48 animate-pulse rounded-xl bg-muted" />
+        <div className="h-48 animate-pulse rounded-3xl bg-white" />
       ) : (
-        <div className="mt-8 space-y-10">
-          <section className="rounded-xl border border-border bg-surface p-6">
+        <div className="space-y-6">
+          <DarkAnchorCard className="p-6 sm:p-7">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Present Plan
-                </p>
-                <h2 className="mt-1 font-display text-2xl font-bold text-foreground">
+                <StatusPill tone="lime">Present Plan</StatusPill>
+                <h2 className="mt-3 text-2xl font-bold tracking-tight text-white">
                   {activeSub ? activeSub.plan_name : "Free Plan"}
                 </h2>
-                <p className="mt-1 font-mono text-xs text-muted-foreground">
+                <p className="mt-1 font-mono text-xs text-zinc-400 tabular-nums">
                   {activeSub
                     ? `Active (${activeSub.billing_interval}) · ${(activeSub.transaction_fee_bps / 100).toFixed(1)}% transaction fee${
                         activeSub.current_period_end
-                          ? ` · Period ends ${new Date(activeSub.current_period_end).toLocaleDateString()}`
+                          ? ` · Period ends ${new Date(activeSub.current_period_end).toLocaleDateString("en-IN")}`
                           : ""
                       }`
                     : "1 group · 1 venue / event · 4 sessions / event · 2 checkpoints / event · 4.5% tx fee"}
@@ -289,50 +290,52 @@ export default function BillingClient() {
                 <button
                   type="button"
                   onClick={() => handleCancelSub(activeSub.id)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#FF6B6B]/40 px-4 text-xs font-semibold text-[#FF6B6B] hover:bg-[#FF6B6B]/10"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-red-400/40 px-4 text-xs font-semibold text-red-300 hover:bg-red-500/10"
                 >
-                  <XCircle className="h-3.5 w-3.5" />
+                  <XCircle size={14} />
                   <span>Cancel Subscription</span>
                 </button>
               )}
             </div>
-          </section>
+          </DarkAnchorCard>
 
           <section>
-            <h2 className="font-display text-xl font-bold text-foreground">
+            <h2 className="text-lg font-bold tracking-tight text-[#18181B]">
               Available Plans
             </h2>
-            <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
               {plans.map((plan) => {
                 const isCurrent = currentCode === plan.code;
                 const feePct = (plan.transaction_fee_bps / 100)
                   .toFixed(1)
                   .replace(/\.0$/, "");
                 return (
-                  <div
+                  <BentoCard
                     key={plan.id}
-                    className={`flex flex-col justify-between rounded-xl border bg-surface p-6 ${
-                      isCurrent ? "border-[#2EC4B6] ring-1 ring-[#2EC4B6]" : "border-border"
+                    className={`flex flex-col justify-between p-6 ${
+                      isCurrent ? "border-[#18181B] ring-1 ring-[#18181B]" : ""
                     }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between font-mono text-[11px] uppercase">
-                        <span className="text-[#7C3AED] dark:text-[#9878FF]">
+                      <div className="flex items-center justify-between text-xs">
+                        <StatusPill tone="lavender">
                           {plan.max_groups == null
                             ? "Unlimited groups"
                             : `Up to ${plan.max_groups} ${plan.max_groups === 1 ? "group" : "groups"}`}
+                        </StatusPill>
+                        <span className="font-mono font-semibold text-[#18181B] tabular-nums">
+                          {feePct}% tx fee
                         </span>
-                        <span className="text-foreground">{feePct}% tx fee</span>
                       </div>
-                      <h3 className="mt-2 font-display text-xl font-bold text-foreground">
+                      <h3 className="mt-3 text-xl font-bold text-[#18181B]">
                         {plan.name}
                       </h3>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-1 text-xs text-[#6B7280]">
                         {plan.description}
                       </p>
-                      <p className="mt-4 font-display text-3xl font-bold text-foreground">
+                      <p className="mt-4 text-3xl font-bold text-[#18181B] tabular-nums">
                         {formatPlanPrice(plan)}{" "}
-                        <span className="font-mono text-xs font-normal text-muted-foreground">
+                        <span className="text-xs font-normal text-[#6B7280]">
                           / {billing === "YEARLY" ? "yr" : "mo"}
                         </span>
                       </p>
@@ -340,12 +343,12 @@ export default function BillingClient() {
 
                     <div className="mt-6">
                       {isCurrent ? (
-                        <span className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#2EC4B6]/15 text-xs font-semibold text-[#2EC4B6]">
-                          <Check className="h-4 w-4" />
+                        <span className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-[#D4F65B] text-xs font-bold text-[#18181B]">
+                          <Check size={15} weight="bold" />
                           Current Plan
                         </span>
                       ) : plan.code === "FREE" ? (
-                        <span className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-border text-xs text-muted-foreground">
+                        <span className="inline-flex h-10 w-full items-center justify-center rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#6B7280]">
                           Base Free Tier
                         </span>
                       ) : (
@@ -353,9 +356,9 @@ export default function BillingClient() {
                           type="button"
                           disabled={busyPlanId === plan.id}
                           onClick={() => handleUpgrade(plan)}
-                          className="crayon-btn inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#7C3AED] text-xs font-semibold text-white"
+                          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#18181B] text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
                         >
-                          <CreditCard className="h-3.5 w-3.5" />
+                          <CreditCard size={14} />
                           <span>
                             {busyPlanId === plan.id
                               ? "Opening Razorpay..."
@@ -364,16 +367,16 @@ export default function BillingClient() {
                         </button>
                       )}
                     </div>
-                  </div>
+                  </BentoCard>
                 );
               })}
             </div>
           </section>
 
-          <section className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-            <div className="rounded-xl border border-border bg-surface p-6">
-              <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold text-foreground">
-                <Receipt className="h-4 w-4 text-[#7C3AED]" />
+          <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <BentoCard className="p-6">
+              <h2 className="inline-flex items-center gap-2 text-base font-bold text-[#18181B]">
+                <Receipt size={16} weight="duotone" className="text-[#18181B]" />
                 <span>Invoices &amp; Receipts ({invoices.length})</span>
               </h2>
               <div className="mt-4 divide-y divide-border">
@@ -403,32 +406,32 @@ export default function BillingClient() {
                   ))
                 )}
               </div>
-            </div>
+            </BentoCard>
 
-            <div className="rounded-xl border border-border bg-surface p-6">
-              <h2 className="font-display text-lg font-bold text-foreground">
+            <BentoCard className="p-6">
+              <h2 className="text-base font-bold text-[#18181B]">
                 Payment History ({payments.length})
               </h2>
-              <div className="mt-4 divide-y divide-border">
+              <div className="mt-4 divide-y divide-[#E5E7EB]">
                 {payments.length === 0 ? (
-                  <p className="py-6 text-xs text-muted-foreground">
+                  <p className="py-6 text-xs text-[#6B7280]">
                     No transactions recorded yet.
                   </p>
                 ) : (
                   payments.map((p) => (
                     <div
                       key={p.id}
-                      className="flex items-center justify-between py-3 text-xs"
+                      className="flex items-center justify-between py-3 text-xs tabular-nums"
                     >
                       <div>
-                        <p className="font-mono font-semibold text-foreground">
+                        <p className="font-mono font-semibold text-[#18181B]">
                           {p.payment_type} · {p.status}
                         </p>
-                        <p className="font-mono text-muted-foreground">
+                        <p className="font-mono text-[#6B7280]">
                           {p.razorpay_payment_id || p.id}
                         </p>
                       </div>
-                      <span className="font-mono font-semibold text-foreground">
+                      <span className="font-mono font-semibold text-[#18181B]">
                         {p.currency === "USD" ? "$" : "₹"}
                         {(p.customer_payment_paise / 100).toFixed(2)}
                       </span>
@@ -436,7 +439,7 @@ export default function BillingClient() {
                   ))
                 )}
               </div>
-            </div>
+            </BentoCard>
           </section>
         </div>
       )}

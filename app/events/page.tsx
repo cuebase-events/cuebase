@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
-  Calendar,
+  CalendarBlank,
   Globe,
+  MagnifyingGlass,
   MapPin,
-  Search,
-  Users,
-} from "lucide-react";
+  UsersThree,
+} from "@phosphor-icons/react";
 import { v1Fetch, type EventOut, type PaginatedResponse } from "@/lib/api";
+import { BentoCard, StatusPill } from "@/components/ui/BentoPrimitives";
 
 const CATEGORIES = [
   "All",
@@ -91,307 +92,205 @@ function EventsDirectoryContent() {
     initialPage,
   ]);
 
-  const updateUrl = (overrides: Record<string, string | null>) => {
-    const params = new URLSearchParams(searchParams.toString());
-    for (const [k, v] of Object.entries(overrides)) {
+  const updateParams = (updates: Record<string, string>) => {
+    const next = new URLSearchParams(searchParams.toString());
+    Object.entries(updates).forEach(([k, v]) => {
       if (!v || v === "All" || v === "ALL") {
-        params.delete(k);
+        next.delete(k);
       } else {
-        params.set(k, v);
+        next.set(k, v);
       }
-    }
-    if (!("page" in overrides)) params.delete("page");
-    const qs = params.toString();
-    router.push(qs ? `/events?${qs}` : "/events");
+    });
+    if (!("page" in updates)) next.delete("page");
+    router.push(`/events?${next.toString()}`);
   };
 
   return (
-    <div className="min-h-[calc(100svh-5rem)] bg-background py-12 sm:py-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-6 border-b border-border pb-10 lg:flex-row lg:items-end">
+    <div className="min-h-[calc(100svh-5rem)] bg-[#F3F4F6] px-3 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
-              Discover Events
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+              Event Discovery
             </p>
-            <h1 className="mt-2.5 text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
-              Upcoming Events
+            <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#18181B] sm:text-4xl">
+              Explore Events
             </h1>
-            <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-              Standalone workshops, community meetups, and conferences near you or online.
-            </p>
           </div>
+          <p className="text-xs font-semibold text-[#6B7280] tabular-nums">
+            {data.total} {data.total === 1 ? "event" : "events"} available
+          </p>
+        </div>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              updateUrl({ q: query.trim() || null, location: location.trim() || null });
-            }}
-            className="flex flex-col gap-3 sm:flex-row sm:items-center"
-          >
-            <div className="flex items-center gap-2.5 border-b border-border pb-2 focus-within:border-[#7C3AED] sm:w-64">
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+        {/* Search & Filters Bento Bar */}
+        <BentoCard className="p-4 sm:p-5">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+            <div className="flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-4 py-2.5 md:col-span-5">
+              <MagnifyingGlass size={16} className="text-[#6B7280]" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search events or topics..."
-                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") updateParams({ q: query });
+                }}
+                placeholder="Search events, topics, speakers..."
+                className="w-full bg-transparent text-sm text-[#18181B] placeholder:text-[#6B7280] focus:outline-none"
               />
             </div>
 
-            <div className="flex items-center gap-2 border-b border-border pb-2 focus-within:border-[#7C3AED] sm:w-44">
-              <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <div className="flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-4 py-2.5 md:col-span-3">
+              <MapPin size={16} className="text-[#6B7280]" />
               <input
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                placeholder="City or venue..."
-                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") updateParams({ location });
+                }}
+                placeholder="City..."
+                className="w-full bg-transparent text-sm text-[#18181B] placeholder:text-[#6B7280] focus:outline-none"
               />
             </div>
 
-            <button
-              type="submit"
-              className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-[#7C3AED] px-5 text-xs font-semibold text-white hover:bg-[#6D28D9]"
-            >
-              Search
-            </button>
-          </form>
-        </div>
-
-        {/* Category Strip */}
-        <div className="mt-6 flex items-center gap-2 overflow-x-auto pb-2">
-          {CATEGORIES.map((cat) => {
-            const active = initialCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => updateUrl({ category: cat })}
-                className={`shrink-0 rounded-xl px-4 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors ${
-                  active
-                    ? "bg-[#7C3AED] font-semibold text-white"
-                    : "border border-border text-muted-foreground hover:border-white/20 hover:text-foreground"
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Secondary Filters */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-            {(["ALL", "IN_PERSON", "ONLINE", "HYBRID"] as const).map((fmt) => (
-              <button
-                key={fmt}
-                type="button"
-                onClick={() => updateUrl({ format: fmt })}
-                className={`border px-3 py-1 uppercase tracking-wider transition-colors ${
-                  initialFormat === fmt
-                    ? "border-[#9878FF] text-[#9878FF]"
-                    : "border-border text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {fmt.replace("_", " ")}
-              </button>
-            ))}
-
-            <span className="mx-1 text-white/10">|</span>
-
-            {(["ALL", "FREE", "PAID"] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => updateUrl({ price: p })}
-                className={`border px-3 py-1 uppercase tracking-wider transition-colors ${
-                  initialPrice === p
-                    ? "border-[#7C3AED] text-[#7C3AED] dark:text-[#9878FF]"
-                    : "border-border text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-            <span>Sort:</span>
             <select
-              value={initialSort}
-              onChange={(e) => updateUrl({ sort: e.target.value })}
-              className="border border-border bg-background px-2.5 py-1 text-xs text-foreground focus:border-[#7C3AED] focus:outline-none"
+              value={initialFormat}
+              onChange={(e) => updateParams({ format: e.target.value })}
+              className="h-11 rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-4 text-xs font-semibold text-[#18181B] md:col-span-2"
             >
-              <option value="upcoming">Upcoming</option>
-              <option value="popular">Popular</option>
-              <option value="recent">Recently Published</option>
+              <option value="ALL">All Formats</option>
+              <option value="IN_PERSON">In Person</option>
+              <option value="ONLINE">Online</option>
+              <option value="HYBRID">Hybrid</option>
+            </select>
+
+            <select
+              value={initialPrice}
+              onChange={(e) => updateParams({ price: e.target.value })}
+              className="h-11 rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-4 text-xs font-semibold text-[#18181B] md:col-span-2"
+            >
+              <option value="ALL">All Prices</option>
+              <option value="FREE">Free Only</option>
+              <option value="PAID">Paid Only</option>
             </select>
           </div>
-        </div>
 
-        {/* Events List */}
+          <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1">
+            {CATEGORIES.map((cat) => {
+              const active = initialCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => updateParams({ category: cat })}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "bg-[#18181B] text-white"
+                      : "bg-[#F3F4F6] text-[#6B7280] hover:text-[#18181B]"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+        </BentoCard>
+
+        {/* Events Grid */}
         {loading ? (
-          <div className="mt-6 divide-y divide-border">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-28 animate-pulse bg-muted/40 py-6" />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div
+                key={i}
+                className="h-64 animate-pulse rounded-3xl border border-[#E5E7EB] bg-white"
+              />
             ))}
           </div>
         ) : data.items.length === 0 ? (
-          <div className="py-20 text-center">
-            <p className="text-base font-medium text-foreground">
+          <BentoCard className="p-12 text-center">
+            <p className="text-base font-semibold text-[#18181B]">
               No matching events found
             </p>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              Try clearing your filters or host an event yourself.
+            <p className="mt-1 text-sm text-[#6B7280]">
+              Try clearing your filters or search for a different city or topic.
             </p>
-            <Link
-              href="/dashboard/events/new"
-              className="mt-6 inline-flex h-10 items-center rounded-xl bg-[#7C3AED] px-6 text-xs font-semibold text-white hover:bg-[#6D28D9]"
-            >
-              Host an Event
-            </Link>
-          </div>
+          </BentoCard>
         ) : (
-          <>
-            <div className="divide-y divide-border border-b border-border">
-              {data.items.map((ev) => {
-                const start = new Date(ev.start_at);
-                const dateStr = start.toLocaleDateString("en-IN", {
-                  weekday: "short",
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                });
-                const timeStr = start.toLocaleTimeString("en-IN", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                });
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {data.items.map((ev) => {
+              const dt = new Date(ev.start_at);
+              const dateLabel = dt.toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              });
 
-                return (
-                  <Link
-                    key={ev.id}
-                    href={`/events/${ev.slug}`}
-                    className="group flex flex-col justify-between gap-4 py-6 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:px-2"
-                  >
-                    <div className="flex items-start gap-4">
-                      {ev.cover_url ? (
-                        <img
-                          src={ev.cover_url}
-                          alt={ev.title}
-                          className="h-20 w-28 shrink-0 rounded-lg border border-border object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-20 w-28 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-surface font-mono">
-                          <span className="text-[11px] uppercase text-[#7C3AED] dark:text-[#9878FF]">
-                            {start.toLocaleDateString("en-IN", { month: "short" })}
-                          </span>
-                          <span className="text-xl font-semibold text-foreground">
-                            {start.getDate()}
-                          </span>
-                        </div>
-                      )}
-
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
-                          <span className="text-[#9878FF]">{ev.category}</span>
-                          <span className="text-muted-foreground/40">·</span>
-                          <span className="text-[#7C3AED] dark:text-[#9878FF]">
-                            {ev.is_free ? "Free" : "Paid"}
-                          </span>
-                          {ev.group && (
-                            <>
-                              <span className="text-muted-foreground/40">·</span>
-                              <span className="text-muted-foreground">
-                                {ev.group.name}
-                              </span>
-                            </>
+              return (
+                <Link key={ev.id} href={`/events/${ev.slug}`} className="group">
+                  <BentoCard className="flex h-full flex-col justify-between p-5 transition-colors group-hover:border-[#18181B]/40">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusPill tone="lavender">{ev.category}</StatusPill>
+                          {ev.city && (
+                            <StatusPill tone="lavender">{ev.city}</StatusPill>
                           )}
                         </div>
-
-                        <h2 className="mt-1 text-lg font-semibold text-foreground group-hover:text-[#7C3AED] dark:text-[#9878FF]">
-                          {ev.title}
-                        </h2>
-
-                        <div className="mt-2 flex flex-wrap items-center gap-4 font-mono text-xs text-muted-foreground">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Calendar className="h-3.5 w-3.5" />
-                            {dateStr} · {timeStr}
-                          </span>
-                          <span className="inline-flex items-center gap-1.5">
-                            {ev.format === "ONLINE" ? (
-                              <>
-                                <Globe className="h-3.5 w-3.5" />
-                                Online
-                              </>
-                            ) : (
-                              <>
-                                <MapPin className="h-3.5 w-3.5" />
-                                {[ev.venue_name, ev.city]
-                                  .filter(Boolean)
-                                  .join(", ") || "In-Person"}
-                              </>
-                            )}
-                          </span>
-                        </div>
+                        {ev.is_free ? (
+                          <StatusPill tone="lime">Free</StatusPill>
+                        ) : (
+                          <StatusPill tone="charcoal">₹ Paid</StatusPill>
+                        )}
                       </div>
+
+                      <h2 className="mt-4 line-clamp-2 text-lg font-bold tracking-tight text-[#18181B]">
+                        {ev.title}
+                      </h2>
+                      <p className="mt-2 line-clamp-2 text-sm text-[#6B7280]">
+                        {ev.description}
+                      </p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-5 sm:pl-6">
-                      <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-                        <Users className="h-3.5 w-3.5" />
-                        <span>
-                          {ev.capacity != null
-                            ? `${ev.registered_count}/${ev.capacity}`
-                            : `${ev.registered_count} going`}
-                        </span>
-                      </div>
-                      <ArrowUpRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#7C3AED] dark:text-[#9878FF]" />
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+                    <div className="mt-5 flex items-center justify-between border-t border-[#E5E7EB] pt-4 text-xs text-[#6B7280] tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#18181B]">
+                        <CalendarBlank size={14} weight="duotone" />
+                        {dateLabel}
+                      </span>
 
-            {data.total_pages > 1 && (
-              <div className="mt-8 flex items-center justify-between font-mono text-xs text-muted-foreground">
-                <span>
-                  Page {data.page} of {data.total_pages} ({data.total} events)
-                </span>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={data.page <= 1}
-                    onClick={() => updateUrl({ page: String(data.page - 1) })}
-                    className="border border-border px-3 py-1.5 text-foreground disabled:opacity-40"
-                  >
-                    Prev
-                  </button>
-                  <button
-                    type="button"
-                    disabled={data.page >= data.total_pages}
-                    onClick={() => updateUrl({ page: String(data.page + 1) })}
-                    className="border border-border px-3 py-1.5 text-foreground disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
+                      <span className="inline-flex items-center gap-1">
+                        {ev.format === "ONLINE" ? (
+                          <>
+                            <Globe size={14} />
+                            <span>Online</span>
+                          </>
+                        ) : (
+                          <>
+                            <MapPin size={14} />
+                            <span>{ev.venue_name || ev.city || "In Person"}</span>
+                          </>
+                        )}
+                      </span>
+
+                      <span className="inline-flex items-center gap-1 font-medium text-[#18181B]">
+                        <UsersThree size={14} />
+                        <span>{ev.registered_count}</span>
+                        <ArrowUpRight size={13} weight="bold" />
+                      </span>
+                    </div>
+                  </BentoCard>
+                </Link>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-export default function EventsPage() {
+export default function EventsDirectoryPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-[calc(100svh-5rem)] bg-background py-16" />
-      }
-    >
+    <Suspense fallback={<div className="min-h-screen bg-[#F3F4F6]" />}>
       <EventsDirectoryContent />
     </Suspense>
   );

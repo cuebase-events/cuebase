@@ -3,8 +3,21 @@
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarBlank,
+  Globe,
+  MapPin,
+  Repeat,
+  ShieldCheck,
+  Ticket,
+} from "@phosphor-icons/react";
 import { v1Fetch, type EventOut, type GroupOut } from "@/lib/api";
+import {
+  BentoCard,
+  DarkAnchorCard,
+  StatusPill,
+} from "@/components/ui/BentoPrimitives";
 
 const CATEGORIES = [
   "Tech",
@@ -176,379 +189,455 @@ function NewEventContent() {
     }
   };
 
-  return (
-    <div className="py-10 px-4 sm:px-6 lg:px-10">
-      <Link
-        href="/dashboard"
-        className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        <span>Back to Dashboard</span>
-      </Link>
+  const inputClass =
+    "mt-1.5 h-11 w-full rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] px-4 text-sm text-[#18181B] placeholder:text-[#6B7280] focus:border-[#18181B] focus:bg-white focus:outline-none";
 
-      <div className="mt-6 border-b border-border pb-6">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
-          Host Event
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+  return (
+    <div className="space-y-6 pb-10">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/dashboard"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-semibold text-[#18181B] hover:border-[#18181B]/30"
+        >
+          <ArrowLeft size={14} />
+          <span>Back to Dashboard</span>
+        </Link>
+        <StatusPill tone="lavender">New Event Builder</StatusPill>
+      </div>
+
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight text-[#18181B]">
           Create an Event
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Host a standalone event or associate it with one of your groups.
+        <p className="mt-1 text-sm text-[#6B7280]">
+          Host a standalone event or associate it with one of your community groups.
         </p>
       </div>
 
       {error && (
-        <div className="mt-6 border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+        <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-8 max-w-3xl space-y-8">
-        {/* Basic */}
-        <section className="space-y-5 border-b border-border pb-8">
-          <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            Basic Information
-          </h2>
-
-          <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-              Event Title *
-            </label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Bengaluru Systems & AI Meetup"
-              className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Category
-              </label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="mt-2 w-full border-b border-border bg-background py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+      >
+        {/* Left Column: Event Details */}
+        <div className="space-y-6 lg:col-span-8">
+          {/* Basic Info */}
+          <BentoCard className="space-y-5 p-6 sm:p-7">
+            <h2 className="text-base font-bold tracking-tight text-[#18181B]">
+              Basic Information
+            </h2>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Community Group (Optional)
-              </label>
-              <select
-                value={groupId}
-                onChange={(e) => setGroupId(e.target.value)}
-                className="mt-2 w-full border-b border-border bg-background py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              >
-                <option value="">Standalone Event (No Group)</option>
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-              {groupId && (
-                <p className="mt-1.5 text-[11px] text-muted-foreground">
-                  Group organizers &amp; volunteers automatically inherit permissions on this event (managed in Group Settings).
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-              Tags (comma-separated, optional)
-            </label>
-            <input
-              type="text"
-              value={tagsRaw}
-              onChange={(e) => setTagsRaw(e.target.value)}
-              placeholder="react, ai, meetup"
-              className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-              Description *
-            </label>
-            <textarea
-              required
-              rows={4}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="What will attendees learn or experience?"
-              className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-              Cover Image URL (Optional)
-            </label>
-            <input
-              type="url"
-              value={coverUrl}
-              onChange={(e) => setCoverUrl(e.target.value)}
-              placeholder="https://..."
-              className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-            />
-          </div>
-        </section>
-
-        {/* Date & Time */}
-        <section className="space-y-5 border-b border-border pb-8">
-          <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            Date &amp; Time
-          </h2>
-
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Start *
-              </label>
-              <input
-                type="datetime-local"
-                required
-                value={startAt}
-                onChange={(e) => setStartAt(e.target.value)}
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                End *
-              </label>
-              <input
-                type="datetime-local"
-                required
-                value={endAt}
-                onChange={(e) => setEndAt(e.target.value)}
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Timezone
+              <label className="block text-xs font-semibold text-[#18181B]">
+                Event Title *
               </label>
               <input
                 type="text"
-                value={timezone}
-                onChange={(e) => setTimezone(e.target.value)}
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
+                required
+                minLength={2}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Bengaluru Systems Meetup #12"
+                className={inputClass}
               />
             </div>
-          </div>
 
-          <div className="pt-2">
-            <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
-              <input
-                type="checkbox"
-                checked={isRecurring}
-                onChange={(e) => setIsRecurring(e.target.checked)}
-                className="accent-[#7C3AED]"
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Category *
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className={inputClass}
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Community Group (Optional)
+                </label>
+                <select
+                  value={groupId}
+                  onChange={(e) => setGroupId(e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Standalone Event (No Group)</option>
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+                {groupId && (
+                  <p className="mt-1.5 text-[11px] text-[#6B7280]">
+                    Group organizers &amp; volunteers automatically inherit permissions from Group Settings.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#18181B]">
+                Description *
+              </label>
+              <textarea
+                required
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="What will attendees learn or experience?"
+                className="mt-1.5 w-full rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] p-4 text-sm text-[#18181B] placeholder:text-[#6B7280] focus:border-[#18181B] focus:bg-white focus:outline-none"
               />
-              <span>Repeat as recurring event series</span>
-            </label>
+            </div>
 
-            {isRecurring && (
-              <div className="mt-4 grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                    Frequency
-                  </label>
-                  <select
-                    value={frequency}
-                    onChange={(e) =>
-                      setFrequency(
-                        e.target.value as
-                          | "DAILY"
-                          | "WEEKLY"
-                          | "BIWEEKLY"
-                          | "MONTHLY"
-                      )
-                    }
-                    className="mt-1.5 w-full border-b border-border bg-background py-2 text-sm text-foreground"
-                  >
-                    <option value="DAILY">Daily</option>
-                    <option value="WEEKLY">Weekly</option>
-                    <option value="BIWEEKLY">Biweekly</option>
-                    <option value="MONTHLY">Monthly</option>
-                  </select>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Tags (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={tagsRaw}
+                  onChange={(e) => setTagsRaw(e.target.value)}
+                  placeholder="react, ai, meetup"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Cover Image URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  value={coverUrl}
+                  onChange={(e) => setCoverUrl(e.target.value)}
+                  placeholder="https://..."
+                  className={inputClass}
+                />
+              </div>
+            </div>
+          </BentoCard>
+
+          {/* Date & Time */}
+          <BentoCard className="space-y-5 p-6 sm:p-7">
+            <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-[#18181B]">
+              <CalendarBlank size={18} weight="duotone" />
+              <span>Date &amp; Time</span>
+            </h2>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Start *
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={startAt}
+                  onChange={(e) => setStartAt(e.target.value)}
+                  className={`${inputClass} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  End *
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={endAt}
+                  onChange={(e) => setEndAt(e.target.value)}
+                  className={`${inputClass} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Timezone
+                </label>
+                <input
+                  type="text"
+                  value={timezone}
+                  onChange={(e) => setTimezone(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div className="border-t border-[#E5E7EB] pt-4">
+              <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#18181B]">
+                <input
+                  type="checkbox"
+                  checked={isRecurring}
+                  onChange={(e) => setIsRecurring(e.target.checked)}
+                  className="h-4 w-4 accent-[#18181B]"
+                />
+                <Repeat size={15} />
+                <span>Repeat as recurring event series</span>
+              </label>
+
+              {isRecurring && (
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#18181B]">
+                      Frequency
+                    </label>
+                    <select
+                      value={frequency}
+                      onChange={(e) =>
+                        setFrequency(
+                          e.target.value as
+                            | "DAILY"
+                            | "WEEKLY"
+                            | "BIWEEKLY"
+                            | "MONTHLY"
+                        )
+                      }
+                      className={inputClass}
+                    >
+                      <option value="DAILY">Daily</option>
+                      <option value="WEEKLY">Weekly</option>
+                      <option value="BIWEEKLY">Biweekly</option>
+                      <option value="MONTHLY">Monthly</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#18181B]">
+                      Occurrences
+                    </label>
+                    <input
+                      type="number"
+                      min={2}
+                      max={52}
+                      value={recurrenceCount}
+                      onChange={(e) => setRecurrenceCount(Number(e.target.value))}
+                      className={`${inputClass} tabular-nums`}
+                    />
+                  </div>
                 </div>
+              )}
+            </div>
+          </BentoCard>
+
+          {/* Format & Location */}
+          <BentoCard className="space-y-5 p-6 sm:p-7">
+            <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-[#18181B]">
+              {format === "ONLINE" ? (
+                <Globe size={18} weight="duotone" />
+              ) : (
+                <MapPin size={18} weight="duotone" />
+              )}
+              <span>Format &amp; Location</span>
+            </h2>
+
+            <div className="flex flex-wrap gap-2">
+              {(["IN_PERSON", "ONLINE", "HYBRID"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setFormat(f)}
+                  className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                    format === f
+                      ? "bg-[#18181B] text-white"
+                      : "border border-[#E5E7EB] bg-[#F3F4F6] text-[#6B7280] hover:text-[#18181B]"
+                  }`}
+                >
+                  {f.replace("_", " ")}
+                </button>
+              ))}
+            </div>
+
+            {(format === "IN_PERSON" || format === "HYBRID") && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                    Occurrences
+                  <label className="block text-xs font-semibold text-[#18181B]">
+                    Venue Name
                   </label>
                   <input
-                    type="number"
-                    min={2}
-                    max={52}
-                    value={recurrenceCount}
-                    onChange={(e) => setRecurrenceCount(Number(e.target.value))}
-                    className="mt-1.5 w-full border-b border-border bg-transparent py-2 text-sm text-foreground"
+                    type="text"
+                    value={venueName}
+                    onChange={(e) => setVenueName(e.target.value)}
+                    placeholder="e.g. 91springboard"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#18181B]">
+                    City
+                  </label>
+                  <input
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="e.g. Bengaluru"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#18181B]">
+                    Street Address
+                  </label>
+                  <input
+                    type="text"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#18181B]">
+                    State / Region
+                  </label>
+                  <input
+                    type="text"
+                    value={stateRegion}
+                    onChange={(e) => setStateRegion(e.target.value)}
+                    placeholder="e.g. Karnataka"
+                    className={inputClass}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-[#18181B]">
+                    Country
+                  </label>
+                  <input
+                    type="text"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    placeholder="India"
+                    className={inputClass}
                   />
                 </div>
               </div>
             )}
-          </div>
-        </section>
 
-        {/* Location */}
-        <section className="space-y-5 border-b border-border pb-8">
-          <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            Format &amp; Location
-          </h2>
+            {(format === "ONLINE" || format === "HYBRID") && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-[#18181B]">
+                    Meeting URL
+                  </label>
+                  <input
+                    type="url"
+                    value={meetingUrl}
+                    onChange={(e) => setMeetingUrl(e.target.value)}
+                    placeholder="https://meet.google.com/..."
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#18181B]">
+                    Joining Instructions
+                  </label>
+                  <input
+                    type="text"
+                    value={meetingInstructions}
+                    onChange={(e) => setMeetingInstructions(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+            )}
+          </BentoCard>
 
-          <div className="flex gap-3">
-            {(["IN_PERSON", "ONLINE", "HYBRID"] as const).map((f) => (
+          {/* Policies & Contact */}
+          <BentoCard className="space-y-4 p-6 sm:p-7">
+            <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-[#18181B]">
+              <ShieldCheck size={18} weight="duotone" />
+              <span>Policies &amp; Contact (Optional)</span>
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Contact Email
+                </label>
+                <input
+                  type="email"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  placeholder="organizers@example.com"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Refund Policy
+                </label>
+                <input
+                  type="text"
+                  value={refundPolicy}
+                  onChange={(e) => setRefundPolicy(e.target.value)}
+                  placeholder="Full refund up to 48 hours before event"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#18181B]">
+                Event Guidelines
+              </label>
+              <textarea
+                rows={2}
+                value={guidelines}
+                onChange={(e) => setGuidelines(e.target.value)}
+                placeholder="Code of conduct, entry requirements, what to bring..."
+                className="mt-1.5 w-full rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] p-4 text-sm text-[#18181B] placeholder:text-[#6B7280] focus:border-[#18181B] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </BentoCard>
+        </div>
+
+        {/* Right Column: Sticky Dark Charcoal Anchor Card */}
+        <div className="lg:col-span-4">
+          <DarkAnchorCard className="sticky top-6 space-y-5 p-6 sm:p-7">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                <Ticket size={16} weight="duotone" className="text-[#D4F65B]" />
+                <span>Ticketing &amp; Publish</span>
+              </span>
+              <StatusPill tone={isFree ? "lime" : "lavender"}>
+                {isFree ? "Free (₹0)" : "Paid (4% fee)"}
+              </StatusPill>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 rounded-full bg-white/10 p-1">
               <button
-                key={f}
                 type="button"
-                onClick={() => setFormat(f)}
-                className={`border px-4 py-2 font-mono text-xs uppercase tracking-wider transition-colors ${
-                  format === f
-                    ? "border-[#7C3AED] text-[#7C3AED] dark:text-[#9878FF]"
-                    : "border-border text-muted-foreground hover:text-foreground"
+                onClick={() => setIsFree(true)}
+                className={`h-9 rounded-full text-xs font-semibold transition-colors ${
+                  isFree ? "bg-[#D4F65B] text-[#18181B]" : "text-zinc-300"
                 }`}
               >
-                {f.replace("_", " ")}
+                Free Event
               </button>
-            ))}
-          </div>
-
-          {(format === "IN_PERSON" || format === "HYBRID") && (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <div>
-                <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Venue Name
-                </label>
-                <input
-                  type="text"
-                  value={venueName}
-                  onChange={(e) => setVenueName(e.target.value)}
-                  placeholder="e.g. 91springboard"
-                  className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  City
-                </label>
-                <input
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g. Bengaluru"
-                  className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Street Address
-                </label>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  State / Region
-                </label>
-                <input
-                  type="text"
-                  value={stateRegion}
-                  onChange={(e) => setStateRegion(e.target.value)}
-                  placeholder="e.g. Karnataka"
-                  className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Country
-                </label>
-                <input
-                  type="text"
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  placeholder="India"
-                  className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-                />
-              </div>
-            </div>
-          )}
-
-          {(format === "ONLINE" || format === "HYBRID") && (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <div>
-                <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Meeting URL
-                </label>
-                <input
-                  type="url"
-                  value={meetingUrl}
-                  onChange={(e) => setMeetingUrl(e.target.value)}
-                  placeholder="https://meet.google.com/..."
-                  className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Joining Instructions
-                </label>
-                <input
-                  type="text"
-                  value={meetingInstructions}
-                  onChange={(e) => setMeetingInstructions(e.target.value)}
-                  className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-                />
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* Registration & Visibility */}
-        <section className="space-y-5 border-b border-border pb-8">
-          <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            Registration &amp; Visibility
-          </h2>
-
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Pricing
-              </label>
-              <select
-                value={isFree ? "FREE" : "PAID"}
-                onChange={(e) => setIsFree(e.target.value === "FREE")}
-                className="mt-2 w-full border-b border-border bg-background py-2 text-sm text-foreground"
+              <button
+                type="button"
+                onClick={() => setIsFree(false)}
+                className={`h-9 rounded-full text-xs font-semibold transition-colors ${
+                  !isFree ? "bg-[#D4F65B] text-[#18181B]" : "text-zinc-300"
+                }`}
               >
-                <option value="FREE">Free Event</option>
-                <option value="PAID">Paid Event</option>
-              </select>
+                Paid Event
+              </button>
             </div>
 
             {!isFree && (
-              <>
+              <div className="space-y-3 rounded-2xl bg-white/5 p-4">
                 <div>
-                  <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <label className="block text-[11px] font-semibold text-zinc-300">
                     Default Ticket Name *
                   </label>
                   <input
@@ -557,189 +646,153 @@ function NewEventContent() {
                     value={ticketName}
                     onChange={(e) => setTicketName(e.target.value)}
                     placeholder="General Admission"
-                    className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
+                    className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white focus:border-[#D4F65B] focus:outline-none"
                   />
                 </div>
-                <div>
-                  <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                    Ticket Price (₹ INR) *
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    step="1"
-                    required
-                    value={ticketPriceInr}
-                    onChange={(e) => setTicketPriceInr(e.target.value)}
-                    placeholder="499"
-                    className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-300">
+                      Price (₹ INR) *
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      step="1"
+                      required
+                      value={ticketPriceInr}
+                      onChange={(e) => setTicketPriceInr(e.target.value)}
+                      className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white tabular-nums focus:border-[#D4F65B] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-300">
+                      Ticket Qty
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={ticketQty}
+                      onChange={(e) => setTicketQty(e.target.value)}
+                      placeholder="Unlimited"
+                      className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white tabular-nums focus:border-[#D4F65B] focus:outline-none"
+                    />
+                  </div>
                 </div>
-              </>
+              </div>
             )}
 
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Capacity (blank = unlimited)
-              </label>
-              <input
-                type="number"
-                min={1}
-                value={capacityRaw}
-                onChange={(e) => setCapacityRaw(e.target.value)}
-                placeholder="Unlimited"
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-400">
+                  Capacity
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={capacityRaw}
+                  onChange={(e) => setCapacityRaw(e.target.value)}
+                  placeholder="Unlimited"
+                  className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white tabular-nums focus:border-[#D4F65B] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-400">
+                  Max / User
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={maxTicketsPerUser}
+                  onChange={(e) => setMaxTicketsPerUser(Number(e.target.value))}
+                  className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white tabular-nums focus:border-[#D4F65B] focus:outline-none"
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Visibility
-              </label>
-              <select
-                value={visibility}
-                onChange={(e) =>
-                  setVisibility(
-                    e.target.value as "PUBLIC" | "PRIVATE" | "UNLISTED"
-                  )
-                }
-                className="mt-2 w-full border-b border-border bg-background py-2 text-sm text-foreground"
-              >
-                <option value="PUBLIC">Public (Discoverable)</option>
-                <option value="UNLISTED">Unlisted (Link Only)</option>
-                <option value="PRIVATE">Private (Group Members Only)</option>
-              </select>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-400">
+                  Visibility
+                </label>
+                <select
+                  value={visibility}
+                  onChange={(e) =>
+                    setVisibility(
+                      e.target.value as "PUBLIC" | "PRIVATE" | "UNLISTED"
+                    )
+                  }
+                  className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#27272A] px-2.5 text-xs text-white focus:outline-none"
+                >
+                  <option value="PUBLIC">Public</option>
+                  <option value="UNLISTED">Unlisted</option>
+                  <option value="PRIVATE">Private</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-400">
+                  Initial Status
+                </label>
+                <select
+                  value={status}
+                  onChange={(e) =>
+                    setStatus(e.target.value as "DRAFT" | "PUBLISHED")
+                  }
+                  className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#27272A] px-2.5 text-xs text-white focus:outline-none"
+                >
+                  <option value="PUBLISHED">Publish Now</option>
+                  <option value="DRAFT">Save as Draft</option>
+                </select>
+              </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Max Tickets / User
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={50}
-                value={maxTicketsPerUser}
-                onChange={(e) => setMaxTicketsPerUser(Number(e.target.value))}
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
+            <div className="grid grid-cols-1 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-400">
+                  Registration Opens (Optional)
+                </label>
+                <input
+                  type="datetime-local"
+                  value={registrationOpensAt}
+                  onChange={(e) => setRegistrationOpensAt(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white tabular-nums focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-400">
+                  Registration Closes (Optional)
+                </label>
+                <input
+                  type="datetime-local"
+                  value={registrationClosesAt}
+                  onChange={(e) => setRegistrationClosesAt(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white tabular-nums focus:outline-none"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Registration Opens (Optional)
-              </label>
-              <input
-                type="datetime-local"
-                value={registrationOpensAt}
-                onChange={(e) => setRegistrationOpensAt(e.target.value)}
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Registration Closes (Optional)
-              </label>
-              <input
-                type="datetime-local"
-                value={registrationClosesAt}
-                onChange={(e) => setRegistrationClosesAt(e.target.value)}
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-6 pt-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
               <input
                 type="checkbox"
                 checked={waitlistEnabled}
                 onChange={(e) => setWaitlistEnabled(e.target.checked)}
-                className="accent-[#7C3AED]"
+                className="h-4 w-4 accent-[#D4F65B]"
               />
               <span>Enable waitlist when capacity is reached</span>
             </label>
 
-            <div className="flex items-center gap-3 font-mono text-xs">
-              <span className="text-muted-foreground">Initial Status:</span>
-              <select
-                value={status}
-                onChange={(e) =>
-                  setStatus(e.target.value as "DRAFT" | "PUBLISHED")
-                }
-                className="border border-border bg-background px-3 py-1 text-foreground"
-              >
-                <option value="PUBLISHED">Publish Now</option>
-                <option value="DRAFT">Save as Draft</option>
-              </select>
-            </div>
-          </div>
-        </section>
-
-        {/* Policies & Contact */}
-        <section className="space-y-5 border-b border-border pb-8">
-          <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            Policies &amp; Contact (Optional)
-          </h2>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Contact Email
-              </label>
-              <input
-                type="email"
-                value={contactEmail}
-                onChange={(e) => setContactEmail(e.target.value)}
-                placeholder="organizers@example.com"
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Refund Policy
-              </label>
-              <input
-                type="text"
-                value={refundPolicy}
-                onChange={(e) => setRefundPolicy(e.target.value)}
-                placeholder="Full refund up to 48 hours before event"
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-              Event Guidelines
-            </label>
-            <textarea
-              rows={2}
-              value={guidelines}
-              onChange={(e) => setGuidelines(e.target.value)}
-              placeholder="Code of conduct, entry requirements, what to bring..."
-              className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-            />
-          </div>
-        </section>
-
-        <div className="flex items-center gap-4">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex h-11 items-center rounded-xl bg-[#7C3AED] px-8 text-xs font-semibold text-white hover:bg-[#6D28D9] disabled:opacity-50"
-          >
-            {submitting
-              ? "Creating..."
-              : status === "PUBLISHED"
-                ? "Create & Publish"
-                : "Save Draft"}
-          </button>
-          <Link
-            href="/dashboard"
-            className="px-4 py-2 text-xs text-muted-foreground hover:text-foreground"
-          >
-            Cancel
-          </Link>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#D4F65B] px-6 text-sm font-bold text-[#18181B] transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {submitting
+                ? "Creating..."
+                : status === "PUBLISHED"
+                  ? "Create & Publish"
+                  : "Save Draft"}
+            </button>
+          </DarkAnchorCard>
         </div>
       </form>
     </div>
@@ -748,7 +801,7 @@ function NewEventContent() {
 
 export default function NewEventPage() {
   return (
-    <Suspense fallback={<div className="py-10 px-6" />}>
+    <Suspense fallback={<div className="p-8" />}>
       <NewEventContent />
     </Suspense>
   );

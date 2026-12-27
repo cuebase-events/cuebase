@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
-import { MapPin, Plus, Trash2 } from "lucide-react";
+import { MapPin, Plus, Trash } from "@phosphor-icons/react";
 import { EventWorkspaceShell } from "@/components/dashboard/EventWorkspaceShell";
 import { v1Fetch, type EventOut } from "@/lib/api";
 
@@ -151,7 +151,7 @@ function VenuesContent({ event }: { event: EventOut }) {
                 onClick={() => handleDelete(v.id)}
                 className="rounded-lg border border-border p-2 text-muted-foreground hover:text-[#FF6B6B]"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash size={14} />
               </button>
             </div>
           ))

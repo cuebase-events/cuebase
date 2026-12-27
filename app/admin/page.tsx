@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
+import { ShieldWarning } from "@phosphor-icons/react";
 import { useAuth } from "@/components/Providers";
 import { v1Fetch } from "@/lib/api";
+import { BentoCard, StatusPill } from "@/components/ui/BentoPrimitives";
 
 type AdminTab =
   | "overview"
@@ -143,7 +144,7 @@ export default function AdminPortalPage() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="border-b border-border pb-6">
           <p className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#9878FF]">
-            <ShieldAlert className="h-3.5 w-3.5" />
+            <ShieldWarning size={15} weight="duotone" />
             <span>Platform Administration</span>
           </p>
           <h1 className="mt-2 text-3xl font-semibold text-foreground">

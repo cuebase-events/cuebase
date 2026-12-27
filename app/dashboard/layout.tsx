@@ -1,23 +1,24 @@
 "use client";
 
-import { Suspense, useEffect, type ReactNode } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { Building2, Calendar, CreditCard, Plus, Settings, Users } from "lucide-react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/Providers";
-
-const SIDEBAR_LINKS = [
-  { label: "Overview & Events", href: "/dashboard", icon: Calendar, exact: true },
-  { label: "Communities", href: "/dashboard/groups", icon: Users, exact: false },
-  { label: "Network", href: "/dashboard/network", icon: Building2, exact: false },
-  { label: "Plan & Billing", href: "/dashboard/billing", icon: CreditCard, exact: false },
-  { label: "Settings", href: "/settings", icon: Settings, exact: false },
-];
+import { v1Fetch, type EventOut } from "@/lib/api";
+import {
+  SidebarShell,
+  type SidebarNavItem,
+} from "@/components/ui/SidebarShell";
 
 function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const params = useParams<{ id?: string }>();
   const router = useRouter();
   const { user, loading } = useAuth();
+
+  const [pendingInvites, setPendingInvites] = useState(0);
+  const [eventAccessRole, setEventAccessRole] = useState<string | null>(null);
+  const [eventPerms, setEventPerms] = useState<string[]>([]);
+  const [isFreeEventWithoutPack, setIsFreeEventWithoutPack] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -25,109 +26,129 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     }
   }, [user, loading, router, pathname]);
 
+  useEffect(() => {
+    if (!user) return;
+    v1Fetch<{ status: string }[]>("/events/team/invitations/me")
+      .then((list) =>
+        setPendingInvites(list.filter((i) => i.status === "PENDING").length)
+      )
+      .catch(() => setPendingInvites(0));
+  }, [user]);
+
+  const activeEventId =
+    pathname?.startsWith("/dashboard/events/") &&
+    params?.id &&
+    params.id !== "new"
+      ? params.id
+      : null;
+
+  useEffect(() => {
+    if (!user || !activeEventId) {
+      setEventAccessRole(null);
+      setEventPerms([]);
+      setIsFreeEventWithoutPack(false);
+      return;
+    }
+
+    Promise.all([
+      v1Fetch<{ role: string; permissions: string[] }>(
+        `/events/${activeEventId}/access/me`
+      ).catch(() => null),
+      v1Fetch<EventOut>(`/events/manage/${activeEventId}`).catch(() => null),
+    ]).then(([acc, ev]) => {
+      setEventAccessRole(acc?.role || null);
+      setEventPerms(acc?.permissions || []);
+      // Show ₹299 Extension Pack CTA only on free events without pack unlocked
+      setIsFreeEventWithoutPack(Boolean(ev && ev.is_free));
+    });
+  }, [user, activeEventId]);
+
   if (loading || !user) {
     return (
-      <div className="min-h-[calc(100svh-5rem)] bg-background px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl space-y-6">
-          <div className="h-8 w-48 animate-pulse bg-muted" />
-          <div className="h-40 w-full animate-pulse bg-muted/60" />
-        </div>
+      <div className="min-h-screen bg-[#18181B] p-4">
+        <div className="h-[calc(100vh-2rem)] animate-pulse rounded-3xl bg-[#F3F4F6]" />
       </div>
     );
   }
 
+  const isVolunteerOnly = eventAccessRole === "VOLUNTEER";
+  const permsSet = new Set(eventPerms);
+  const canViewBilling =
+    !isVolunteerOnly &&
+    (!eventAccessRole ||
+      eventAccessRole === "OWNER" ||
+      permsSet.has("*") ||
+      permsSet.has("view_finances"));
+
+  const baseItems: SidebarNavItem[] = isVolunteerOnly && activeEventId
+    ? [
+        { label: "Overview", href: "/dashboard", iconKey: "overview" },
+        {
+          label: "Check-in & QR",
+          href: `/dashboard/events/${activeEventId}/checkin`,
+          iconKey: "checkin",
+        },
+        {
+          label: "Volunteers",
+          href: `/dashboard/events/${activeEventId}/volunteers`,
+          iconKey: "groups",
+        },
+      ]
+    : [
+        {
+          label: "Dashboard",
+          href: "/dashboard",
+          badgeCount: pendingInvites > 0 ? pendingInvites : undefined,
+          iconKey: "overview",
+        },
+        { label: "Communities", href: "/dashboard/groups", iconKey: "groups" },
+        { label: "Network", href: "/dashboard/network", iconKey: "network" },
+        { label: "Venues", href: "/dashboard/venues", iconKey: "venues" },
+        { label: "Speakers", href: "/dashboard/speakers", iconKey: "speakers" },
+        ...(canViewBilling
+          ? [
+              {
+                label: "Settlements",
+                href: "/dashboard/settlements",
+                iconKey: "settlements" as const,
+              },
+              {
+                label: "Plan & Billing",
+                href: "/dashboard/billing",
+                iconKey: "billing" as const,
+              },
+            ]
+          : []),
+      ];
+
+  const displayName =
+    user.displayName || user.email?.split("@")[0] || "Organizer";
+  const email = user.email || "";
+  const initials =
+    displayName
+      .split(/\s+/)
+      .map((s) => s[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "CB";
+
   return (
-    <div className="min-h-[calc(100svh-5rem)] bg-background">
-      <div className="flex w-full flex-col lg:flex-row">
-        {/* Desktop Sidebar */}
-        <aside className="hidden w-64 shrink-0 border-r border-border bg-surface/50 px-5 py-8 lg:block">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            Organizer Console
-          </p>
-
-          <nav className="mt-6 space-y-1">
-            {SIDEBAR_LINKS.map((item) => {
-              const Icon = item.icon;
-              const isActive = item.exact
-                ? pathname === item.href || pathname.startsWith("/dashboard/events")
-                : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-3 border-l-2 px-3 py-2.5 text-sm transition-colors ${
-                    isActive
-                      ? "border-[#7C3AED] font-medium text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Icon
-                    className={`h-4 w-4 ${
-                      isActive ? "text-[#7C3AED] dark:text-[#9878FF]" : "text-muted-foreground"
-                    }`}
-                  />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="mt-8 border-t border-border pt-6">
-            <Link
-              href="/dashboard/events/new"
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#7C3AED] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9] hover:text-white"
-            >
-              <Plus className="h-3.5 w-3.5 text-white" />
-              <span>Create Event</span>
-            </Link>
-          </div>
-        </aside>
-
-        {/* Mobile Top Nav Strip */}
-        <div className="flex items-center justify-between border-b border-border bg-background px-4 py-3 lg:hidden">
-          <div className="flex items-center gap-4 overflow-x-auto">
-            {SIDEBAR_LINKS.map((item) => {
-              const isActive = item.exact
-                ? pathname === item.href || pathname.startsWith("/dashboard/events")
-                : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`shrink-0 border-b-2 pb-1 font-mono text-xs uppercase tracking-wider ${
-                    isActive
-                      ? "border-[#7C3AED] text-[#7C3AED] dark:text-[#9878FF]"
-                      : "border-transparent text-muted-foreground"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </div>
-          <Link
-            href="/dashboard/events/new"
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-[#7C3AED] px-3 text-xs font-semibold text-white"
-          >
-            <Plus className="h-3.5 w-3.5 text-white" />
-            <span>New</span>
-          </Link>
-        </div>
-
-        {/* Main Workspace */}
-        <div className="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-          {children}
-        </div>
-      </div>
-    </div>
+    <SidebarShell
+      items={baseItems}
+      userDisplayName={displayName}
+      userEmail={email}
+      userInitials={initials}
+      showExtensionPackCard={isFreeEventWithoutPack}
+      extensionPackHref="/dashboard/billing"
+    >
+      {children}
+    </SidebarShell>
   );
 }
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense
-      fallback={<div className="min-h-[calc(100svh-5rem)] bg-background" />}
-    >
+    <Suspense fallback={<div className="min-h-screen bg-[#18181B]" />}>
       <DashboardLayoutInner>{children}</DashboardLayoutInner>
     </Suspense>
   );

@@ -4,21 +4,22 @@ import { Suspense, useCallback, useEffect, useState, type FormEvent } from "reac
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  Ban,
+  Prohibit,
   Check,
-  ExternalLink,
+  ArrowUpRight,
   Plus,
   Shield,
-  Trash2,
+  Trash,
   UserMinus,
-  Users,
+  UsersThree,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import {
   v1Fetch,
   type GroupMemberOut,
   type GroupOut,
 } from "@/lib/api";
+import { BentoCard, StatusPill } from "@/components/ui/BentoPrimitives";
 
 const CATEGORIES = [
   "Tech",
@@ -251,258 +252,260 @@ function DashboardGroupsContent() {
     (selectedGroup.my_role === "OWNER" ||
       selectedGroup.my_role === "ORGANIZER");
 
+  const inputClass =
+    "mt-1.5 h-11 w-full rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] px-4 text-sm text-[#18181B] placeholder:text-[#6B7280] focus:border-[#18181B] focus:bg-white focus:outline-none";
+
   return (
-    <div className="py-10 px-4 sm:px-6 lg:px-10">
-      <div className="flex flex-col justify-between gap-4 border-b border-border pb-8 sm:flex-row sm:items-end">
+    <div className="space-y-6 pb-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
-            Communities
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <StatusPill tone="lavender">Communities</StatusPill>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#18181B]">
             My Groups
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Create communities, approve members, and assign organizers.
+          <p className="mt-1 text-sm text-[#6B7280]">
+            Create communities, approve members, and manage organizers &amp; volunteers.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setShowCreate((v) => !v)}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#7C3AED] px-5 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#D4F65B] px-5 text-xs font-bold text-[#18181B] hover:opacity-90"
         >
-          <Plus className="h-3.5 w-3.5 text-white" />
+          <Plus size={14} weight="bold" />
           <span>{showCreate ? "Close Form" : "New Group"}</span>
         </button>
       </div>
 
       {err && (
-        <div className="mt-6 border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+        <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           {err}
         </div>
       )}
       {notice && (
-        <div className="mt-6 border border-[#7C3AED]/30 bg-[#7C3AED]/10 px-4 py-3 text-xs text-[#7C3AED] dark:text-[#9878FF]">
+        <div className="rounded-2xl border border-[#D4F65B] bg-[#D4F65B]/25 px-4 py-3 text-xs font-semibold text-[#18181B]">
           {notice}
         </div>
       )}
 
       {/* Create Form */}
       {showCreate && (
-        <form
-          onSubmit={handleCreate}
-          className="mt-8 space-y-5 border-b border-border pb-10"
-        >
-          <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            Create a Community Group
-          </h2>
+        <BentoCard className="p-6 sm:p-7">
+          <form onSubmit={handleCreate} className="space-y-5">
+            <h2 className="text-base font-bold tracking-tight text-[#18181B]">
+              Create a Community Group
+            </h2>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Group Name *
-              </label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Bengaluru Systems Meetup"
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Group Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Bengaluru Systems Meetup"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Location / City *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="e.g. Bengaluru, IN or Online"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Category
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className={inputClass}
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#18181B]">
+                    Visibility
+                  </label>
+                  <select
+                    value={visibility}
+                    onChange={(e) =>
+                      setVisibility(e.target.value as "PUBLIC" | "PRIVATE")
+                    }
+                    className={inputClass}
+                  >
+                    <option value="PUBLIC">Public</option>
+                    <option value="PRIVATE">Private</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#18181B]">
+                    Approval
+                  </label>
+                  <select
+                    value={approvalMode}
+                    onChange={(e) =>
+                      setApprovalMode(e.target.value as "AUTO" | "MANUAL")
+                    }
+                    className={inputClass}
+                  >
+                    <option value="AUTO">Automatic</option>
+                    <option value="MANUAL">Manual</option>
+                  </select>
+                </div>
+              </div>
             </div>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Location / City *
+              <label className="block text-xs font-semibold text-[#18181B]">
+                Description *
               </label>
-              <input
-                type="text"
+              <textarea
                 required
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="e.g. Bengaluru, IN or Online"
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="What brings this community together?"
+                className="mt-1.5 w-full rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] p-4 text-sm text-[#18181B] placeholder:text-[#6B7280] focus:border-[#18181B] focus:bg-white focus:outline-none"
               />
             </div>
 
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Category
-              </label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="mt-2 w-full border-b border-border bg-background py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Tags (comma separated)
+                </label>
+                <input
+                  type="text"
+                  value={tagsRaw}
+                  onChange={(e) => setTagsRaw(e.target.value)}
+                  placeholder="rust, backend, systems"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Group Guidelines (optional)
+                </label>
+                <input
+                  type="text"
+                  value={guidelines}
+                  onChange={(e) => setGuidelines(e.target.value)}
+                  placeholder="Be respectful, no spam..."
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 pt-2">
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex h-10 items-center rounded-full bg-[#18181B] px-6 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
               >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                {saving ? "Creating..." : "Create Group"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                className="px-4 py-2 text-xs font-semibold text-[#6B7280] hover:text-[#18181B]"
+              >
+                Cancel
+              </button>
             </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Visibility
-                </label>
-                <select
-                  value={visibility}
-                  onChange={(e) =>
-                    setVisibility(e.target.value as "PUBLIC" | "PRIVATE")
-                  }
-                  className="mt-2 w-full border-b border-border bg-background py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-                >
-                  <option value="PUBLIC">Public</option>
-                  <option value="PRIVATE">Private</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Membership Approval
-                </label>
-                <select
-                  value={approvalMode}
-                  onChange={(e) =>
-                    setApprovalMode(e.target.value as "AUTO" | "MANUAL")
-                  }
-                  className="mt-2 w-full border-b border-border bg-background py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-                >
-                  <option value="AUTO">Automatic</option>
-                  <option value="MANUAL">Organizer Approval</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-              Description *
-            </label>
-            <textarea
-              required
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="What brings this community together?"
-              className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Tags (comma separated)
-              </label>
-              <input
-                type="text"
-                value={tagsRaw}
-                onChange={(e) => setTagsRaw(e.target.value)}
-                placeholder="rust, backend, systems"
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Group Guidelines (optional)
-              </label>
-              <input
-                type="text"
-                value={guidelines}
-                onChange={(e) => setGuidelines(e.target.value)}
-                placeholder="Be respectful, no spam..."
-                className="mt-2 w-full border-b border-border bg-transparent py-2 text-sm text-foreground focus:border-[#7C3AED] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 pt-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex h-10 items-center rounded-xl bg-[#7C3AED] px-6 text-xs font-semibold text-white hover:bg-[#6D28D9] disabled:opacity-50"
-            >
-              {saving ? "Creating..." : "Create Group"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowCreate(false)}
-              className="px-4 py-2 text-xs text-muted-foreground hover:text-foreground"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+          </form>
+        </BentoCard>
       )}
 
       {/* Groups List */}
       {loading ? (
-        <div className="mt-8 space-y-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {[1, 2].map((i) => (
-            <div key={i} className="h-20 animate-pulse bg-muted/50" />
+            <div key={i} className="h-40 animate-pulse rounded-3xl bg-white" />
           ))}
         </div>
       ) : groups.length === 0 ? (
-        <div className="mt-12 py-12 text-center">
-          <p className="text-base font-medium text-foreground">
+        <BentoCard className="p-12 text-center">
+          <p className="text-base font-semibold text-[#18181B]">
             You haven&apos;t joined or created any groups yet
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-[#6B7280]">
             Start a new community or explore existing groups.
           </p>
-          <div className="mt-6 flex items-center justify-center gap-4">
+          <div className="mt-6 flex items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => setShowCreate(true)}
-              className="inline-flex h-10 items-center rounded-xl bg-[#7C3AED] px-5 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+              className="inline-flex h-10 items-center rounded-full bg-[#D4F65B] px-5 text-xs font-bold text-[#18181B]"
             >
               Create Group
             </button>
             <Link
               href="/groups"
-              className="font-mono text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+              className="inline-flex h-10 items-center rounded-full border border-[#E5E7EB] bg-white px-5 text-xs font-semibold text-[#18181B]"
             >
-              Browse Groups →
+              Browse Groups
             </Link>
           </div>
-        </div>
+        </BentoCard>
       ) : (
-        <div className="mt-8 divide-y divide-border border-b border-border">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {groups.map((g) => {
             const isSelected = g.id === selectedId;
             const canManage =
               g.my_role === "OWNER" || g.my_role === "ORGANIZER";
             return (
-              <div
+              <BentoCard
                 key={g.id}
-                className="flex flex-col justify-between gap-4 py-5 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-4 p-6"
               >
                 <div>
-                  <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px] uppercase tracking-wider">
-                    <span className="text-[#9878FF]">{g.my_role || "MEMBER"}</span>
-                    <span className="text-muted-foreground/40">·</span>
-                    <span className="text-muted-foreground">{g.category}</span>
-                    <span className="text-muted-foreground/40">·</span>
-                    <span className="text-muted-foreground">{g.location}</span>
-                    <span className="text-muted-foreground/40">·</span>
-                    <span className="inline-flex items-center gap-1 text-muted-foreground">
-                      <Users className="h-3 w-3" />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusPill tone="lime">
+                        {g.my_role || "MEMBER"}
+                      </StatusPill>
+                      <StatusPill tone="lavender">{g.category}</StatusPill>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#6B7280] tabular-nums">
+                      <UsersThree size={14} />
                       {g.members_count}
                     </span>
                   </div>
-                  <h3 className="mt-1 text-lg font-semibold text-foreground">
+
+                  <h3 className="mt-3 text-xl font-bold tracking-tight text-[#18181B]">
                     {g.name}
                   </h3>
+                  <p className="mt-1 text-xs text-[#6B7280]">{g.location}</p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 border-t border-[#E5E7EB] pt-4">
                   <Link
                     href={`/groups/${g.slug}`}
-                    className="inline-flex items-center gap-1 border border-border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                    className="inline-flex h-8 items-center gap-1 rounded-full border border-[#E5E7EB] px-3 text-xs font-semibold text-[#18181B] hover:border-[#18181B]/40"
                   >
-                    <ExternalLink className="h-3 w-3" />
+                    <ArrowUpRight size={13} />
                     <span>View</span>
                   </Link>
 
@@ -510,7 +513,7 @@ function DashboardGroupsContent() {
                     <>
                       <Link
                         href={`/dashboard/groups/${g.id}`}
-                        className="bg-[#7C3AED] px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-white hover:bg-[#6D28D9]"
+                        className="inline-flex h-8 items-center rounded-full bg-[#18181B] px-3.5 text-xs font-semibold text-white hover:opacity-90"
                       >
                         Manage Group
                       </Link>
@@ -519,10 +522,10 @@ function DashboardGroupsContent() {
                         onClick={() =>
                           setSelectedId(isSelected ? null : g.id)
                         }
-                        className={`border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${
+                        className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-semibold transition-colors ${
                           isSelected
-                            ? "border-[#7C3AED] text-[#7C3AED] dark:text-[#9878FF]"
-                            : "border-border text-foreground hover:border-white/25"
+                            ? "border-[#18181B] bg-[#D4F65B] text-[#18181B]"
+                            : "border-[#E5E7EB] text-[#6B7280] hover:text-[#18181B]"
                         }`}
                       >
                         {isSelected ? "Close Members" : "Quick Members"}
@@ -535,13 +538,13 @@ function DashboardGroupsContent() {
                       type="button"
                       onClick={() => handleDeleteGroup(g)}
                       title="Delete group"
-                      className="border border-border p-1.5 text-muted-foreground hover:border-red-500/40 hover:text-red-400"
+                      className="ml-auto inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] text-[#6B7280] hover:border-red-300 hover:text-red-600"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash size={14} />
                     </button>
                   )}
                 </div>
-              </div>
+              </BentoCard>
             );
           })}
         </div>
@@ -761,7 +764,7 @@ function DashboardGroupsContent() {
                             title="Ban member"
                             className="inline-flex items-center gap-1 border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground hover:text-red-400"
                           >
-                            <Ban className="h-3 w-3" />
+                            <Prohibit size={12} />
                             Ban
                           </button>
                         </>

@@ -11,12 +11,12 @@ import {
 import { useParams } from "next/navigation";
 import {
   Camera,
-  CheckCircle2,
-  Download,
+  CheckCircle,
+  DownloadSimple,
   QrCode,
-  Wifi,
-  WifiOff,
-} from "lucide-react";
+  WifiHigh,
+  WifiSlash,
+} from "@phosphor-icons/react";
 import {
   EventWorkspaceShell,
   type EventMyAccess,
@@ -210,12 +210,12 @@ function CheckinWorkspaceContent({
         <div className="flex items-center gap-2 font-mono text-xs">
           {online ? (
             <span className="inline-flex items-center gap-1.5 text-[#2EC4B6]">
-              <Wifi className="h-3.5 w-3.5" />
+              <WifiHigh size={14} />
               ONLINE
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-[#FF6B6B]">
-              <WifiOff className="h-3.5 w-3.5" />
+              <WifiSlash size={14} />
               OFFLINE (SERVER VERIFICATION PAUSED)
             </span>
           )}
@@ -227,7 +227,7 @@ function CheckinWorkspaceContent({
             onClick={handleExport}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 font-mono text-xs font-semibold text-foreground hover:border-[#7C3AED]"
           >
-            <Download className="h-3.5 w-3.5" />
+            <DownloadSimple size={14} />
             <span>Export Attendance CSV</span>
           </button>
         )}
@@ -312,7 +312,7 @@ function CheckinWorkspaceContent({
         >
           <div className="flex-1">
             <label className="flex items-center gap-1.5 font-mono text-[11px] uppercase text-muted-foreground">
-              <QrCode className="h-3.5 w-3.5 text-[#7C3AED]" />
+              <QrCode size={14} className="text-[#18181B]" />
               <span>Manual QR Credential Entry</span>
             </label>
             <input
@@ -359,7 +359,7 @@ function CheckinWorkspaceContent({
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1 font-mono text-[#2EC4B6]">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <CheckCircle size={14} />
                   {r.status}
                 </span>
               </div>

@@ -2,7 +2,14 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Lock, MapPin, Plus, Search, Users } from "lucide-react";
+import {
+  ArrowUpRight,
+  Lock,
+  MagnifyingGlass,
+  MapPin,
+  Plus,
+  UsersThree,
+} from "@phosphor-icons/react";
 import { v1Fetch, type GroupOut, type PaginatedResponse } from "@/lib/api";
 
 const CATEGORIES = [
@@ -88,7 +95,7 @@ function GroupsDirectoryContent() {
               onSubmit={handleSearchSubmit}
               className="flex w-full items-center gap-3 border-b border-border pb-2 focus-within:border-[#7C3AED] sm:w-80"
             >
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <MagnifyingGlass size={16} className="shrink-0 text-muted-foreground" />
               <input
                 type="text"
                 value={query}
@@ -236,7 +243,7 @@ function GroupsDirectoryContent() {
 
                   <div className="flex shrink-0 items-center gap-6 sm:pl-6">
                     <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-                      <Users className="h-3.5 w-3.5" />
+                      <UsersThree size={14} />
                       <span>
                         {group.members_count}{" "}
                         {group.members_count === 1 ? "member" : "members"}

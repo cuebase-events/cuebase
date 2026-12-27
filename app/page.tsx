@@ -2,17 +2,22 @@ import { Suspense } from "react";
 import AttendeeHero from "@/components/landing/AttendeeHero";
 import UpcomingEventsSection from "@/components/landing/UpcomingEventsSection";
 import AttendeeRecordSection from "@/components/landing/AttendeeRecordSection";
-import { getCachedPublicGroups, getCachedUpcomingEvents } from "@/lib/events";
+import {
+  getCachedPublicGroups,
+  getCachedPublicNetworks,
+  getCachedUpcomingEvents,
+} from "@/lib/events";
 
 async function LandingDiscoverySections() {
-  const [events, groups] = await Promise.all([
+  const [events, groups, networks] = await Promise.all([
     getCachedUpcomingEvents(),
     getCachedPublicGroups(),
+    getCachedPublicNetworks(),
   ]);
   return (
     <>
       <UpcomingEventsSection events={events} />
-      <AttendeeRecordSection groups={groups} />
+      <AttendeeRecordSection groups={groups} networks={networks} />
     </>
   );
 }

@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck } from "lucide-react";
+import { Bell, Checks } from "@phosphor-icons/react";
 import { useAuth } from "@/components/Providers";
 import { v1Fetch } from "@/lib/api";
+import { BentoCard, StatusPill } from "@/components/ui/BentoPrimitives";
 
 interface NotificationOut {
   id: string;
@@ -72,18 +73,16 @@ export default function NotificationsPage() {
   };
 
   if (authLoading || !user) {
-    return <div className="min-h-[calc(100svh-5rem)] bg-background" />;
+    return <div className="min-h-[calc(100svh-5rem)] bg-[#F3F4F6]" />;
   }
 
   return (
-    <div className="min-h-[calc(100svh-5rem)] bg-background py-12 sm:py-16">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 border-b border-border pb-8 sm:flex-row sm:items-end">
+    <div className="min-h-[calc(100svh-5rem)] bg-[#F3F4F6] px-3 py-8 sm:px-6 sm:py-12">
+      <div className="mx-auto max-w-4xl space-y-6">
+        <BentoCard className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7C3AED] dark:text-[#9878FF]">
-              Inbox
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold text-foreground">
+            <StatusPill tone="lavender">Inbox</StatusPill>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#18181B]">
               Notifications
             </h1>
           </div>
@@ -91,51 +90,51 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={markAllRead}
-              className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-[#7C3AED] dark:text-[#9878FF] hover:underline"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#18181B] px-5 text-xs font-semibold text-white"
             >
-              <CheckCheck className="h-4 w-4" />
+              <Checks size={15} weight="bold" />
               <span>Mark all read</span>
             </button>
           )}
-        </div>
+        </BentoCard>
 
         {loading ? (
-          <div className="mt-8 h-32 animate-pulse bg-muted/50" />
+          <div className="h-32 animate-pulse rounded-3xl bg-white" />
         ) : items.length === 0 ? (
-          <div className="border-b border-border py-14 text-center text-sm text-muted-foreground">
-            <Bell className="mx-auto mb-3 h-5 w-5 text-muted-foreground" />
+          <BentoCard className="p-12 text-center text-sm text-[#6B7280]">
+            <Bell size={24} weight="duotone" className="mx-auto mb-3 text-[#6B7280]" />
             You&apos;re all caught up.
-          </div>
+          </BentoCard>
         ) : (
-          <div className="divide-y divide-border border-b border-border">
+          <BentoCard className="divide-y divide-[#E5E7EB] px-6">
             {items.map((n) => (
               <div
                 key={n.id}
-                className={`py-5 ${n.read_at ? "opacity-65" : ""}`}
+                className={`py-5 ${n.read_at ? "opacity-60" : ""}`}
               >
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#9878FF]">
+                  <StatusPill tone="lavender" className="px-2.5 py-0.5 text-[10px]">
                     {n.kind}
-                  </span>
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  </StatusPill>
+                  <span className="font-mono text-[11px] text-[#6B7280] tabular-nums">
                     {new Date(n.created_at).toLocaleDateString("en-IN")}
                   </span>
                 </div>
-                <h2 className="mt-1 text-base font-medium text-foreground">
+                <h2 className="mt-2 text-base font-bold text-[#18181B]">
                   {n.title}
                 </h2>
-                <p className="mt-1 text-sm text-muted-foreground">{n.body}</p>
+                <p className="mt-1 text-sm text-[#6B7280]">{n.body}</p>
                 {n.link && (
                   <Link
                     href={n.link}
-                    className="mt-2 inline-block font-mono text-xs text-[#7C3AED] dark:text-[#9878FF] hover:underline"
+                    className="mt-2 inline-block text-xs font-semibold text-[#18181B] underline"
                   >
                     Open →
                   </Link>
                 )}
               </div>
             ))}
-          </div>
+          </BentoCard>
         )}
 
         {prefs && (

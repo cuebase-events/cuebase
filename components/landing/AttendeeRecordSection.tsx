@@ -1,206 +1,195 @@
-import Link from "next/link";
-import { ArrowRight, MapPin, Users } from "lucide-react";
-import {
-  CrayonDivider,
-  CrayonEmptyState,
-  CrayonStepSketch,
-} from "@/components/crayon/CrayonPrimitives";
-import type { GroupOut } from "@/lib/api";
+"use client";
 
-const ORGANIZER_ITEMS = [
-  "Create standalone or group events",
-  "Manage independent communities",
-  "Register attendees with custom questions",
-  "Collect payments via Razorpay",
-  "Assign granular organizer permissions",
-  "Understand community growth & attendance",
-];
+import Link from "next/link";
+import {
+  ArrowRight,
+  Buildings,
+  DoorOpen,
+  Stack,
+  RocketLaunch,
+  UsersThree,
+} from "@phosphor-icons/react";
+import type { GroupOut } from "@/lib/api";
+import type { PublicOrganization } from "@/lib/events";
+import {
+  BentoCard,
+  DarkAnchorCard,
+  StatusPill,
+} from "@/components/ui/BentoPrimitives";
 
 export default function AttendeeRecordSection({
-  groups = [],
+  groups,
+  networks,
 }: {
-  groups?: GroupOut[];
+  groups: GroupOut[];
+  networks: PublicOrganization[];
 }) {
   return (
-    <>
-      {/* C. Find your people */}
-      <section className="bg-surface py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <section className="px-3 py-6 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-10">
+        {/* Top Groups */}
+        <div>
+          <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
-              <p className="font-hand text-lg font-bold text-[#2EC4B6]">
-                Find your people
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                Communities
               </p>
-              <h2 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                Communities on Cuebase
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#18181B] sm:text-3xl">
+                Top Groups
               </h2>
             </div>
-
             <Link
               href="/groups"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#7C3AED] hover:underline dark:text-[#9878FF]"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#18181B] hover:opacity-75"
             >
-              <span>Explore communities</span>
-              <ArrowRight className="h-4 w-4" />
+              <span>Browse all groups</span>
+              <ArrowRight size={14} weight="bold" />
             </Link>
           </div>
 
           {groups.length === 0 ? (
-            <div className="mt-10">
-              <CrayonEmptyState
-                title="No public communities yet"
-                description="Start a local meetup, developer club, or hobby circle and invite your first members."
-                action={
-                  <Link
-                    href="/dashboard/groups"
-                    className="crayon-btn inline-flex h-11 items-center rounded-lg bg-[#2EC4B6] px-6 text-xs font-semibold text-[#1E1E24]"
-                  >
-                    Start a Community
-                  </Link>
-                }
-              />
-            </div>
+            <BentoCard className="p-8 text-center">
+              <p className="text-sm font-semibold text-[#18181B]">
+                No public groups yet
+              </p>
+              <p className="mt-1 text-xs text-[#6B7280]">
+                Create a community group to bring attendees together.
+              </p>
+            </BentoCard>
           ) : (
-            <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {groups.map((grp) => (
-                <Link
-                  key={grp.id}
-                  href={`/groups/${grp.slug}`}
-                  className="crayon-box-sm flex flex-col justify-between rounded-xl bg-background p-5 transition-transform hover:-translate-y-1"
-                >
-                  <div>
-                    <div className="flex items-center gap-3">
-                      {grp.logo_url ? (
-                        <img
-                          src={grp.logo_url}
-                          alt={grp.name}
-                          className="h-12 w-12 rounded-lg border border-foreground/20 object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-foreground/20 bg-[#EDE9FE] font-display text-base font-bold text-[#7C3AED]">
-                          {grp.name.slice(0, 2).toUpperCase()}
-                        </div>
-                      )}
-                      <div>
-                        <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#7C3AED] dark:text-[#9878FF]">
-                          {grp.category}
-                        </p>
-                        <h3 className="font-display text-base font-bold text-foreground">
-                          {grp.name}
-                        </h3>
-                      </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {groups.slice(0, 4).map((g) => (
+                <Link key={g.id} href={`/groups/${g.slug}`} className="group">
+                  <BentoCard className="flex h-full flex-col justify-between p-5 transition-colors group-hover:border-[#18181B]/40">
+                    <div>
+                      <StatusPill tone="lavender">{g.category}</StatusPill>
+                      <h3 className="mt-3 text-base font-bold tracking-tight text-[#18181B]">
+                        {g.name}
+                      </h3>
+                      <p className="mt-1 line-clamp-2 text-xs text-[#6B7280]">
+                        {g.description}
+                      </p>
                     </div>
-
-                    <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                      {grp.description}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between border-t border-border pt-3 font-mono text-[11px] text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3 w-3 text-[#FF6B6B]" />
-                      {grp.location}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Users className="h-3 w-3 text-[#2EC4B6]" />
-                      {grp.members_count}
-                    </span>
-                  </div>
+                    <div className="mt-4 flex items-center justify-between border-t border-[#E5E7EB] pt-3 text-xs text-[#6B7280] tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <DoorOpen size={13} />
+                        <span>{g.location}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#18181B]">
+                        <UsersThree size={13} />
+                        <span>{g.members_count}</span>
+                      </span>
+                    </div>
+                  </BentoCard>
                 </Link>
               ))}
             </div>
           )}
         </div>
-      </section>
 
-      <CrayonDivider />
-
-      {/* D. How Cuebase works */}
-      <section className="crayon-paper bg-background py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-xl">
-            <p className="font-hand text-lg font-bold text-[#FF8C42]">
-              Simple by design
-            </p>
-            <h2 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              How Cuebase works
-            </h2>
-          </div>
-
-          <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
-            {[
-              {
-                step: 1 as const,
-                title: "1. Discover something interesting",
-                text: "Browse local workshops, tech talks, and hobby groups by city, topic, or format.",
-              },
-              {
-                step: 2 as const,
-                title: "2. Join or register in seconds",
-                text: "RSVP to free events in one tap or grab a ticket with instant QR pass delivery.",
-              },
-              {
-                step: 3 as const,
-                title: "3. Meet people & make things happen",
-                text: "Check in at the venue, join group discussions, and stay connected with your community.",
-              },
-            ].map((item) => (
-              <div
-                key={item.step}
-                className="rounded-xl border border-border bg-surface p-6"
-              >
-                <CrayonStepSketch step={item.step} />
-                <h3 className="mt-4 font-display text-lg font-bold text-foreground">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {item.text}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* E. For organizers + G. Final CTA */}
-      <section className="border-t border-border bg-surface py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="crayon-box grid grid-cols-1 items-center gap-10 rounded-xl bg-[#FFD166]/25 p-8 lg:grid-cols-12 lg:p-12">
-            <div className="lg:col-span-7">
-              <p className="font-hand text-lg font-bold text-[#7C3AED] dark:text-[#9878FF]">
-                For organizers &amp; community builders
+        {/* Top Networks */}
+        <div>
+          <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                Multi-Community Organizations
               </p>
-              <h2 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                Everything you need to run great events.
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#18181B] sm:text-3xl">
+                Top Networks
               </h2>
-              <ul className="mt-6 grid grid-cols-1 gap-2.5 text-sm font-medium text-foreground sm:grid-cols-2">
-                {ORGANIZER_ITEMS.map((item) => (
-                  <li key={item} className="flex items-center gap-2">
-                    <span className="h-2 w-2 shrink-0 bg-[#FF6B6B]" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
             </div>
-
-            <div className="flex flex-col gap-3 lg:col-span-5 lg:items-end">
-              <Link
-                href="/dashboard"
-                className="crayon-btn inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#7C3AED] px-7 text-sm font-semibold text-white"
-              >
-                <span>Start Organizing</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/pricing"
-                className="font-mono text-xs font-semibold text-muted-foreground hover:text-foreground"
-              >
-                Compare Free, Organizer Plus &amp; Network plans →
-              </Link>
-            </div>
+            <Link
+              href="/host"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#18181B] hover:opacity-75"
+            >
+              <span>Launch a Network</span>
+              <ArrowRight size={14} weight="bold" />
+            </Link>
           </div>
+
+          {networks.length === 0 ? (
+            <BentoCard className="p-8 text-center">
+              <p className="text-sm font-semibold text-[#18181B]">
+                No public networks listed yet
+              </p>
+              <p className="mt-1 text-xs text-[#6B7280]">
+                Organizations running multiple independent groups appear here.
+              </p>
+            </BentoCard>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {networks.slice(0, 4).map((net) => {
+                const totalMembers = net.groups.reduce(
+                  (acc, g) => acc + (g.members_count || 0),
+                  0
+                );
+                return (
+                  <BentoCard
+                    key={net.id}
+                    className="flex h-full flex-col justify-between p-5"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#18181B]">
+                          <span
+                            className="h-3 w-3 rounded-full border border-[#E5E7EB]"
+                            style={{ backgroundColor: net.brand_color }}
+                          />
+                          <Buildings size={14} weight="duotone" />
+                          <span>Network</span>
+                        </span>
+                        <StatusPill tone="lime" className="tabular-nums">
+                          {net.groups.length} groups
+                        </StatusPill>
+                      </div>
+                      <h3 className="mt-3 text-base font-bold tracking-tight text-[#18181B]">
+                        {net.name}
+                      </h3>
+                      <p className="mt-1 line-clamp-2 text-xs text-[#6B7280]">
+                        {net.description ||
+                          "Multi-chapter community network on Cuebase."}
+                      </p>
+                    </div>
+                    <div className="mt-4 flex items-center justify-between border-t border-[#E5E7EB] pt-3 text-xs text-[#6B7280] tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <Stack size={13} />
+                        <span>{net.groups.length} chapters</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#18181B]">
+                        <UsersThree size={13} />
+                        <span>{totalMembers}</span>
+                      </span>
+                    </div>
+                  </BentoCard>
+                );
+              })}
+            </div>
+          )}
         </div>
-      </section>
-    </>
+
+        {/* Dedicated Organizer CTA Strip -> /host */}
+        <DarkAnchorCard className="flex flex-col justify-between gap-6 p-7 sm:flex-row sm:items-center sm:p-9">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#D4F65B]">
+              <RocketLaunch size={15} weight="duotone" />
+              <span>For Event Organizers</span>
+            </span>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              Hosting an event or building a community?
+            </h2>
+            <p className="mt-1.5 max-w-2xl text-sm text-zinc-400">
+              See everything Cuebase offers for organizers—reusable venues &amp; speakers, Razorpay ticketing, 4 volunteer permission levels, and live QR check-ins.
+            </p>
+          </div>
+          <Link
+            href="/host"
+            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-[#D4F65B] px-6 text-sm font-bold text-[#18181B] hover:opacity-90"
+          >
+            <span>Explore Organizer Tools</span>
+            <ArrowRight size={15} weight="bold" />
+          </Link>
+        </DarkAnchorCard>
+      </div>
+    </section>
   );
 }

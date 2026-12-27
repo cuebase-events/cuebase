@@ -1,11 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, CreditCard } from "lucide-react";
+import { Check, CreditCard } from "@phosphor-icons/react";
 import { useAuth } from "@/components/Providers";
 import { v1Fetch } from "@/lib/api";
+import {
+  BentoCard,
+  DarkAnchorCard,
+  StatusPill,
+} from "@/components/ui/BentoPrimitives";
 
 declare global {
   interface Window {
@@ -39,13 +43,11 @@ interface SubscriptionOut {
 
 const PLAN_HIGHLIGHTS: Record<string, string[]> = {
   FREE: [
-    "1 community group",
-    "1 venue per event",
-    "Up to 4 sessions per event",
-    "Up to 2 attendance checkpoints per event",
+    "1 community group (1 organizer + 4 volunteers)",
+    "1 venue, up to 4 sessions & 2 checkpoints",
     "Unlimited standalone & group events",
     "Unlimited registrations & group members",
-    "QR tickets & check-in",
+    "QR tickets & live check-in",
     "4.5% paid ticket transaction fee",
   ],
   ORGANIZER_PLUS: [
@@ -55,17 +57,16 @@ const PLAN_HIGHLIGHTS: Record<string, string[]> = {
     "Event manager granular permissions",
     "Custom registration questions & templates",
     "Attendance & registration CSV exports",
-    "Automated reminders & custom group branding",
+    "Automated reminders & custom branding",
     "3.0% paid ticket transaction fee",
   ],
   NETWORK: [
     "Unlimited community groups",
     "Centralized Network organization dashboard",
-    "Cross-group event publishing & announcements",
+    "Cross-group event publishing & broadcasts",
     "Network-wide analytics & group comparison",
     "Custom domain & organization branding",
     "Everything in Organizer Plus",
-    "Priority support",
     "2.5% paid ticket transaction fee",
   ],
 };
@@ -200,198 +201,214 @@ export default function PricingPage() {
   const currentCode = activeSub?.plan_code || "FREE";
 
   return (
-    <div className="crayon-paper min-h-[calc(100svh-5rem)] bg-background py-14 sm:py-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-6 border-b border-border pb-10 lg:flex-row lg:items-end">
+    <div className="min-h-[calc(100svh-5rem)] bg-[#F3F4F6] px-3 py-8 sm:px-6 sm:py-12">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <BentoCard className="flex flex-col justify-between gap-6 p-7 sm:p-10 lg:flex-row lg:items-end">
           <div>
-            <p className="font-hand text-lg font-bold text-[#7C3AED] dark:text-[#9878FF]">
-              Transparent SaaS Pricing
-            </p>
-            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
+            <StatusPill tone="lavender">
+              <CreditCard size={14} weight="duotone" />
+              <span>Transparent SaaS Pricing</span>
+            </StatusPill>
+            <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#18181B] sm:text-5xl">
               Free for attendees. Built for organizers.
             </h1>
-            <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
+            <p className="mt-3 max-w-2xl text-sm text-[#6B7280]">
               Unlimited registrations and unlimited group members on every plan. Upgrade for multi-venue conferences, full volunteer operations, and Network multi-group control.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex rounded-xl border border-border bg-surface p-1 text-xs font-semibold">
-              {(["MONTHLY", "YEARLY"] as const).map((b) => (
-                <button
-                  key={b}
-                  type="button"
-                  onClick={() => setBilling(b)}
-                  className={`rounded-lg px-3.5 py-1.5 transition-colors ${
-                    billing === b
-                      ? "bg-[#7C3AED] text-white"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {b === "MONTHLY" ? "Monthly" : "Yearly (2 mos free)"}
-                </button>
-              ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-full border border-[#E5E7EB] bg-[#F3F4F6] p-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setBilling("MONTHLY")}
+                className={`rounded-full px-4 py-1.5 ${
+                  billing === "MONTHLY"
+                    ? "bg-[#18181B] text-white"
+                    : "text-[#6B7280]"
+                }`}
+              >
+                Monthly
+              </button>
+              <button
+                type="button"
+                onClick={() => setBilling("YEARLY")}
+                className={`rounded-full px-4 py-1.5 ${
+                  billing === "YEARLY"
+                    ? "bg-[#18181B] text-white"
+                    : "text-[#6B7280]"
+                }`}
+              >
+                Yearly
+              </button>
             </div>
 
-            <div className="inline-flex rounded-xl border border-border bg-surface p-1 font-mono text-xs font-semibold">
-              {(["INR", "USD"] as const).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setCurrency(c)}
-                  className={`rounded-lg px-3 py-1.5 transition-colors ${
-                    currency === c
-                      ? "bg-[#FF6B6B] text-white"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
+            <div className="flex rounded-full border border-[#E5E7EB] bg-[#F3F4F6] p-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setCurrency("INR")}
+                className={`rounded-full px-3.5 py-1.5 ${
+                  currency === "INR"
+                    ? "bg-[#18181B] text-white"
+                    : "text-[#6B7280]"
+                }`}
+              >
+                ₹ INR
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrency("USD")}
+                className={`rounded-full px-3.5 py-1.5 ${
+                  currency === "USD"
+                    ? "bg-[#18181B] text-white"
+                    : "text-[#6B7280]"
+                }`}
+              >
+                $ USD
+              </button>
             </div>
           </div>
-        </div>
+        </BentoCard>
 
-        {err && (
-          <div className="mt-6 rounded-xl border border-[#FF6B6B]/40 bg-[#FF6B6B]/10 px-4 py-3 text-xs text-[#FF6B6B]">
-            {err}
+        {msg && (
+          <div className="rounded-2xl border border-[#D4F65B] bg-[#D4F65B]/25 px-4 py-3 text-xs font-semibold text-[#18181B]">
+            {msg}
           </div>
         )}
-        {msg && (
-          <div className="mt-6 rounded-xl border border-[#2EC4B6]/40 bg-[#2EC4B6]/10 px-4 py-3 text-xs text-[#2EC4B6]">
-            {msg}
+        {err && (
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+            {err}
           </div>
         )}
 
         {loading ? (
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-96 animate-pulse rounded-xl bg-muted" />
+              <div key={i} className="h-96 animate-pulse rounded-3xl bg-white" />
             ))}
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {plans.map((plan) => {
-              const feePct = (plan.transaction_fee_bps / 100)
-                .toFixed(1)
-                .replace(/\.0$/, "");
+              const isCurrent = currentCode === plan.code;
+              const isHighlight = plan.code === "ORGANIZER_PLUS";
               const highlights = PLAN_HIGHLIGHTS[plan.code] || [];
-              const isCurrent = Boolean(user) && currentCode === plan.code;
+              const feePct = (plan.transaction_fee_bps / 100).toFixed(1);
 
-              return (
-                <div
-                  key={plan.id}
-                  className={`crayon-box-sm flex flex-col justify-between rounded-xl bg-surface p-7 ${
-                    plan.code === "ORGANIZER_PLUS" ? "ring-2 ring-[#7C3AED]" : ""
-                  }`}
-                >
+              const content = (
+                <>
                   <div>
-                    <div className="flex items-center justify-between font-mono text-[11px] font-semibold uppercase">
-                      <span className="text-[#7C3AED] dark:text-[#9878FF]">
-                        {plan.max_groups == null
-                          ? "Unlimited groups"
-                          : `${plan.max_groups} ${plan.max_groups === 1 ? "group" : "groups"}`}
-                      </span>
-                      <span className="text-foreground">{feePct}% tx fee</span>
+                    <div className="flex items-center justify-between">
+                      <StatusPill
+                        tone={
+                          isHighlight
+                            ? "lime"
+                            : plan.code === "NETWORK"
+                              ? "lavender"
+                              : "neutral"
+                        }
+                      >
+                        {plan.name}
+                      </StatusPill>
+                      {isCurrent && (
+                        <StatusPill tone={isHighlight ? "lime" : "charcoal"}>
+                          Active
+                        </StatusPill>
+                      )}
                     </div>
 
-                    <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
-                      {plan.name}
-                    </h2>
-                    <p className="mt-1.5 text-sm text-muted-foreground">
+                    <p
+                      className={`mt-5 text-4xl font-bold tracking-tight tabular-nums ${
+                        isHighlight ? "text-white" : "text-[#18181B]"
+                      }`}
+                    >
+                      {formatPrice(plan)}
+                      <span
+                        className={`text-sm font-normal ${
+                          isHighlight ? "text-zinc-400" : "text-[#6B7280]"
+                        }`}
+                      >
+                        /{billing === "YEARLY" ? "yr" : "mo"}
+                      </span>
+                    </p>
+
+                    <p
+                      className={`mt-2 text-xs leading-relaxed ${
+                        isHighlight ? "text-zinc-400" : "text-[#6B7280]"
+                      }`}
+                    >
                       {plan.description}
                     </p>
 
-                    <div className="mt-6 flex items-baseline gap-2">
-                      <span className="font-display text-4xl font-bold text-foreground">
-                        {formatPrice(plan)}
-                      </span>
-                      <span className="font-mono text-xs uppercase text-muted-foreground">
-                        / {billing === "YEARLY" ? "year" : "month"}
-                      </span>
-                    </div>
+                    <p
+                      className={`mt-3 font-mono text-xs font-semibold tabular-nums ${
+                        isHighlight ? "text-[#D4F65B]" : "text-[#18181B]"
+                      }`}
+                    >
+                      {feePct}% paid ticket fee
+                    </p>
 
-                    <ul className="mt-6 space-y-2.5 border-t border-border pt-6 text-sm text-foreground/90">
-                      {highlights.map((item) => (
-                        <li key={item} className="flex items-start gap-2.5">
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2EC4B6]" />
-                          <span>{item}</span>
+                    <ul className="mt-5 space-y-2.5 border-t border-current/10 pt-5 text-xs">
+                      {highlights.map((h) => (
+                        <li key={h} className="flex items-start gap-2">
+                          <Check
+                            size={14}
+                            weight="bold"
+                            className={`mt-0.5 shrink-0 ${
+                              isHighlight ? "text-[#D4F65B]" : "text-[#18181B]"
+                            }`}
+                          />
+                          <span
+                            className={
+                              isHighlight ? "text-zinc-200" : "text-[#18181B]"
+                            }
+                          >
+                            {h}
+                          </span>
                         </li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="mt-8 pt-2">
-                    {isCurrent ? (
-                      <Link
-                        href="/dashboard"
-                        className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-[#2EC4B6] bg-[#2EC4B6]/10 text-xs font-semibold text-[#2EC4B6]"
-                      >
-                        Current Plan · Open Console
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={busyPlanId === plan.id}
-                        onClick={() => handleCheckout(plan)}
-                        className={`crayon-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg text-xs font-semibold ${
-                          plan.code === "ORGANIZER_PLUS"
-                            ? "bg-[#7C3AED] text-white"
-                            : plan.code === "NETWORK"
-                              ? "bg-[#FF6B6B] text-white"
-                              : "bg-background text-foreground"
-                        }`}
-                      >
-                        {plan.code !== "FREE" && <CreditCard className="h-3.5 w-3.5" />}
-                        <span>
-                          {busyPlanId === plan.id
-                            ? "Starting checkout..."
-                            : plan.code === "FREE"
-                              ? "Get Started Free"
-                              : `Upgrade to ${plan.name}`}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  <button
+                    type="button"
+                    disabled={busyPlanId === plan.id || isCurrent}
+                    onClick={() => handleCheckout(plan)}
+                    className={`mt-7 inline-flex h-11 w-full items-center justify-center rounded-full text-xs font-bold transition-opacity hover:opacity-90 disabled:opacity-50 ${
+                      isHighlight
+                        ? "bg-[#D4F65B] text-[#18181B]"
+                        : "bg-[#18181B] text-white"
+                    }`}
+                  >
+                    {isCurrent
+                      ? "Current Plan"
+                      : busyPlanId === plan.id
+                        ? "Opening Checkout..."
+                        : plan.code === "FREE"
+                          ? "Start Free"
+                          : `Upgrade to ${plan.name}`}
+                  </button>
+                </>
+              );
+
+              return isHighlight ? (
+                <DarkAnchorCard
+                  key={plan.id}
+                  className="flex flex-col justify-between p-7"
+                >
+                  {content}
+                </DarkAnchorCard>
+              ) : (
+                <BentoCard
+                  key={plan.id}
+                  className="flex flex-col justify-between p-7"
+                >
+                  {content}
+                </BentoCard>
               );
             })}
           </div>
         )}
-
-        {/* Simple Comparison Table */}
-        <div className="mt-14 overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-border bg-muted/40 font-mono uppercase text-muted-foreground">
-              <tr>
-                <th className="px-5 py-3.5">Capability</th>
-                <th className="px-5 py-3.5">Free</th>
-                <th className="px-5 py-3.5">Organizer Plus</th>
-                <th className="px-5 py-3.5">Network</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border text-foreground">
-              {[
-                ["Community groups", "1", "Up to 3", "Unlimited"],
-                ["Venues per event", "1", "Unlimited", "Unlimited"],
-                ["Sessions per event", "Up to 4", "Unlimited", "Unlimited"],
-                ["Attendance checkpoints per event", "Up to 2", "Unlimited", "Unlimited"],
-                ["Registrations & group members", "Unlimited", "Unlimited", "Unlimited"],
-                ["Paid ticket transaction fee", "4.5%", "3.0%", "2.5%"],
-                ["Volunteer applications, tasks & shifts", "Basic team", "Full system", "Full system"],
-                ["CSV exports & templates", "—", "Included", "Included"],
-                ["Multi-group Network console", "—", "—", "Included"],
-              ].map(([cap, f, op, net]) => (
-                <tr key={cap}>
-                  <td className="px-5 py-3.5 font-medium">{cap}</td>
-                  <td className="px-5 py-3.5 font-mono text-muted-foreground">{f}</td>
-                  <td className="px-5 py-3.5 font-mono">{op}</td>
-                  <td className="px-5 py-3.5 font-mono text-[#7C3AED] dark:text-[#9878FF]">{net}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       </div>
     </div>
   );
