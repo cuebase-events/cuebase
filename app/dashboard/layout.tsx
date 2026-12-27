@@ -83,6 +83,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const baseItems: SidebarNavItem[] = isVolunteerOnly && activeEventId
     ? [
         { label: "Overview", href: "/dashboard", iconKey: "overview" },
+        { label: "Manage Events", href: "/dashboard/events", iconKey: "events" },
         {
           label: "Check-in & QR",
           href: `/dashboard/events/${activeEventId}/checkin`,
@@ -101,6 +102,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           badgeCount: pendingInvites > 0 ? pendingInvites : undefined,
           iconKey: "overview",
         },
+        { label: "Manage Events", href: "/dashboard/events", iconKey: "events" },
         { label: "Communities", href: "/dashboard/groups", iconKey: "groups" },
         { label: "Network", href: "/dashboard/network", iconKey: "network" },
         { label: "Venues", href: "/dashboard/venues", iconKey: "venues" },

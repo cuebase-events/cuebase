@@ -598,6 +598,8 @@ export interface EventOut {
   contact_email?: string | null;
   occurrences_count: number;
   can_manage: boolean;
+  my_role?: "CREATOR" | "MANAGER" | "VOLUNTEER" | null;
+  my_permissions?: string[];
   created_at: string;
 }
 
