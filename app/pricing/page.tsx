@@ -1,8 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, CreditCard } from "@phosphor-icons/react";
+import {
+  ArrowRight,
+  Check,
+  CreditCard,
+  Minus,
+  ShieldCheck,
+  WarningCircle,
+} from "@phosphor-icons/react";
 import { useAuth } from "@/components/Providers";
 import { v1Fetch } from "@/lib/api";
 import {
@@ -41,6 +49,12 @@ interface SubscriptionOut {
   status: string;
 }
 
+const PLAN_ORDER: Record<string, number> = {
+  FREE: 0,
+  ORGANIZER_PLUS: 1,
+  NETWORK: 2,
+};
+
 const PLAN_HIGHLIGHTS: Record<string, string[]> = {
   FREE: [
     "1 community group (1 organizer + 4 volunteers)",
@@ -71,6 +85,26 @@ const PLAN_HIGHLIGHTS: Record<string, string[]> = {
   ],
 };
 
+const COMPARISON_ROWS: {
+  label: string;
+  free: string | boolean;
+  plus: string | boolean;
+  network: string | boolean;
+}[] = [
+  { label: "Community Groups", free: "1", plus: "Up to 3", network: "Unlimited" },
+  { label: "Standalone & Group Events", free: "Unlimited", plus: "Unlimited", network: "Unlimited" },
+  { label: "Attendee Registrations", free: "Unlimited", plus: "Unlimited", network: "Unlimited" },
+  { label: "Paid Ticket Transaction Fee", free: "4.5%", plus: "3.0%", network: "2.5%" },
+  { label: "Venues per Event", free: "1", plus: "Unlimited", network: "Unlimited" },
+  { label: "Sessions per Event", free: "Up to 4", plus: "Unlimited", network: "Unlimited" },
+  { label: "Check-in Checkpoints", free: "Up to 2", plus: "Unlimited", network: "Unlimited" },
+  { label: "Volunteer Recruitment & Tasks", free: false, plus: true, network: true },
+  { label: "Custom Registration Questions", free: false, plus: true, network: true },
+  { label: "CSV Exports & Analytics", free: "Basic", plus: "Advanced", network: "Network-wide" },
+  { label: "Multi-Group Network Dashboard", free: false, plus: false, network: true },
+  { label: "Custom Domain & Branding", free: false, plus: "Group", network: "Organization" },
+];
+
 function loadRazorpay(): Promise<boolean> {
   return new Promise((resolve) => {
     if (typeof window !== "undefined" && window.Razorpay) {
@@ -83,6 +117,20 @@ function loadRazorpay(): Promise<boolean> {
     script.onerror = () => resolve(false);
     document.body.appendChild(script);
   });
+}
+
+function renderCell(val: string | boolean) {
+  if (val === true) {
+    return (
+      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#D4F65A] text-[#18181B]">
+        <Check size={13} weight="bold" />
+      </span>
+    );
+  }
+  if (val === false) {
+    return <Minus size={14} className="mx-auto text-[#A1A1AA]" />;
+  }
+  return <span className="font-medium tabular-nums text-[#18181B]">{val}</span>;
 }
 
 export default function PricingPage() {
@@ -99,20 +147,31 @@ export default function PricingPage() {
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setErr(null);
     try {
       const pList = await v1Fetch<PlanOut[]>("/subscriptions/plans", {
         requireAuth: false,
       });
-      setPlans(pList);
+      const sorted = [...pList].sort(
+        (a, b) => (PLAN_ORDER[a.code] ?? 99) - (PLAN_ORDER[b.code] ?? 99)
+      );
+      setPlans(sorted);
       if (user) {
         const subs = await v1Fetch<SubscriptionOut[]>("/subscriptions/me").catch(
           () => []
         );
         const active = subs.find((s) => s.status === "ACTIVE") || null;
         setActiveSub(active);
+      } else {
+        setActiveSub(null);
       }
-    } catch {
+    } catch (e: unknown) {
       setPlans([]);
+      setErr(
+        e instanceof Error
+          ? e.message
+          : "Unable to load subscription plans right now."
+      );
     } finally {
       setLoading(false);
     }
@@ -177,32 +236,57 @@ export default function PricingPage() {
         name: "Cuebase",
         description: `${plan.name} (${billing.toLowerCase()})`,
         order_id: order.razorpay_order_id,
+        prefill: {
+          name: user.displayName || "",
+          email: user.email || "",
+        },
+        theme: { color: "#18181B" },
         handler: async (response: {
           razorpay_order_id: string;
           razorpay_payment_id: string;
           razorpay_signature: string;
         }) => {
-          await v1Fetch("/payments/verify", {
-            method: "POST",
-            body: JSON.stringify(response),
-          });
-          setMsg(`${plan.name} is now active on your account.`);
-          await loadData();
+          try {
+            await v1Fetch("/payments/verify", {
+              method: "POST",
+              body: JSON.stringify(response),
+            });
+            setMsg(`${plan.name} is now active on your account.`);
+            await loadData();
+          } catch (verifyErr: unknown) {
+            setErr(
+              verifyErr instanceof Error
+                ? verifyErr.message
+                : "Payment verification failed. Contact support if debited."
+            );
+          } finally {
+            setBusyPlanId(null);
+          }
         },
+        modal: {
+          ondismiss: () => {
+            setBusyPlanId(null);
+          },
+        },
+      });
+      rzp.on("payment.failed", (resp: { error?: { description?: string } }) => {
+        setErr(resp?.error?.description || "Payment failed. Please try again.");
+        setBusyPlanId(null);
       });
       rzp.open();
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : "Could not start checkout");
-    } finally {
       setBusyPlanId(null);
     }
   };
 
   const currentCode = activeSub?.plan_code || "FREE";
+  const currentRank = PLAN_ORDER[currentCode] ?? 0;
 
   return (
     <div className="min-h-[calc(100svh-5rem)] bg-[#F3F4F6] px-3 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-7xl space-y-6">
+        {/* Header Bento */}
         <BentoCard className="flex flex-col justify-between gap-6 p-7 sm:p-10 lg:flex-row lg:items-end">
           <div>
             <StatusPill tone="lavender">
@@ -222,10 +306,10 @@ export default function PricingPage() {
               <button
                 type="button"
                 onClick={() => setBilling("MONTHLY")}
-                className={`rounded-full px-4 py-1.5 ${
+                className={`rounded-full px-4 py-1.5 transition-colors ${
                   billing === "MONTHLY"
                     ? "bg-[#18181B] text-white"
-                    : "text-[#6B7280]"
+                    : "text-[#6B7280] hover:text-[#18181B]"
                 }`}
               >
                 Monthly
@@ -233,13 +317,16 @@ export default function PricingPage() {
               <button
                 type="button"
                 onClick={() => setBilling("YEARLY")}
-                className={`rounded-full px-4 py-1.5 ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 transition-colors ${
                   billing === "YEARLY"
                     ? "bg-[#18181B] text-white"
-                    : "text-[#6B7280]"
+                    : "text-[#6B7280] hover:text-[#18181B]"
                 }`}
               >
-                Yearly
+                <span>Yearly</span>
+                <span className="rounded-full bg-[#D4F65A] px-2 py-0.5 text-[10px] font-bold text-[#18181B]">
+                  2 mo free
+                </span>
               </button>
             </div>
 
@@ -247,10 +334,10 @@ export default function PricingPage() {
               <button
                 type="button"
                 onClick={() => setCurrency("INR")}
-                className={`rounded-full px-3.5 py-1.5 ${
+                className={`rounded-full px-3.5 py-1.5 transition-colors ${
                   currency === "INR"
                     ? "bg-[#18181B] text-white"
-                    : "text-[#6B7280]"
+                    : "text-[#6B7280] hover:text-[#18181B]"
                 }`}
               >
                 ₹ INR
@@ -258,10 +345,10 @@ export default function PricingPage() {
               <button
                 type="button"
                 onClick={() => setCurrency("USD")}
-                className={`rounded-full px-3.5 py-1.5 ${
+                className={`rounded-full px-3.5 py-1.5 transition-colors ${
                   currency === "USD"
                     ? "bg-[#18181B] text-white"
-                    : "text-[#6B7280]"
+                    : "text-[#6B7280] hover:text-[#18181B]"
                 }`}
               >
                 $ USD
@@ -270,28 +357,76 @@ export default function PricingPage() {
           </div>
         </BentoCard>
 
+        {activeSub && (
+          <BentoCard className="flex flex-col items-start justify-between gap-3 px-6 py-4 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#52525B]">
+              <ShieldCheck size={16} weight="duotone" className="text-[#18181B]" />
+              <span>
+                You are currently on{" "}
+                <strong className="text-[#18181B]">{activeSub.plan_name}</strong>.
+              </span>
+            </div>
+            <Link
+              href="/dashboard/billing"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#18181B] hover:underline"
+            >
+              Manage billing & invoices
+              <ArrowRight size={13} />
+            </Link>
+          </BentoCard>
+        )}
+
         {msg && (
-          <div className="rounded-2xl border border-[#D4F65B] bg-[#D4F65B]/25 px-4 py-3 text-xs font-semibold text-[#18181B]">
+          <div className="rounded-2xl border border-[#D4F65A] bg-[#D4F65A]/25 px-4 py-3 text-xs font-semibold text-[#18181B]">
             {msg}
           </div>
         )}
         {err && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
-            {err}
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+            <span className="inline-flex items-center gap-2">
+              <WarningCircle size={16} weight="duotone" />
+              {err}
+            </span>
+            <button
+              type="button"
+              onClick={loadData}
+              className="shrink-0 rounded-full bg-red-100 px-3 py-1 font-semibold text-red-800 hover:bg-red-200"
+            >
+              Retry
+            </button>
           </div>
         )}
 
+        {/* Plans Grid */}
         {loading ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-96 animate-pulse rounded-3xl bg-white" />
             ))}
           </div>
+        ) : plans.length === 0 ? (
+          <BentoCard className="p-10 text-center">
+            <p className="text-base font-semibold text-[#18181B]">
+              Plans could not be loaded
+            </p>
+            <p className="mt-1 text-sm text-[#6B7280]">
+              Please verify the backend API is reachable and try again.
+            </p>
+            <button
+              type="button"
+              onClick={loadData}
+              className="mt-4 inline-flex h-10 items-center rounded-full bg-[#18181B] px-5 text-xs font-semibold text-white"
+            >
+              Reload Plans
+            </button>
+          </BentoCard>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {plans.map((plan) => {
               const isCurrent = currentCode === plan.code;
               const isHighlight = plan.code === "ORGANIZER_PLUS";
+              const planRank = PLAN_ORDER[plan.code] ?? 0;
+              const isLowerTier = planRank < currentRank;
               const highlights = PLAN_HIGHLIGHTS[plan.code] || [];
               const feePct = (plan.transaction_fee_bps / 100).toFixed(1);
 
@@ -342,7 +477,7 @@ export default function PricingPage() {
 
                     <p
                       className={`mt-3 font-mono text-xs font-semibold tabular-nums ${
-                        isHighlight ? "text-[#D4F65B]" : "text-[#18181B]"
+                        isHighlight ? "text-[#D4F65A]" : "text-[#18181B]"
                       }`}
                     >
                       {feePct}% paid ticket fee
@@ -355,7 +490,7 @@ export default function PricingPage() {
                             size={14}
                             weight="bold"
                             className={`mt-0.5 shrink-0 ${
-                              isHighlight ? "text-[#D4F65B]" : "text-[#18181B]"
+                              isHighlight ? "text-[#D4F65A]" : "text-[#18181B]"
                             }`}
                           />
                           <span
@@ -376,7 +511,7 @@ export default function PricingPage() {
                     onClick={() => handleCheckout(plan)}
                     className={`mt-7 inline-flex h-11 w-full items-center justify-center rounded-full text-xs font-bold transition-opacity hover:opacity-90 disabled:opacity-50 ${
                       isHighlight
-                        ? "bg-[#D4F65B] text-[#18181B]"
+                        ? "bg-[#D4F65A] text-[#18181B]"
                         : "bg-[#18181B] text-white"
                     }`}
                   >
@@ -386,7 +521,9 @@ export default function PricingPage() {
                         ? "Opening Checkout..."
                         : plan.code === "FREE"
                           ? "Start Free"
-                          : `Upgrade to ${plan.name}`}
+                          : isLowerTier
+                            ? `Switch to ${plan.name}`
+                            : `Upgrade to ${plan.name}`}
                   </button>
                 </>
               );
@@ -409,6 +546,63 @@ export default function PricingPage() {
             })}
           </div>
         )}
+
+        {/* Feature Comparison Bento */}
+        <BentoCard className="overflow-hidden p-6 sm:p-8">
+          <h2 className="text-lg font-bold tracking-tight text-[#18181B]">
+            Plan Comparison
+          </h2>
+          <p className="mt-1 text-xs text-[#6B7280]">
+            Clear limits and capabilities across every tier.
+          </p>
+
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full min-w-[540px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#E5E7EB] text-[#71717A]">
+                  <th className="py-3 pr-4 font-semibold">Capability</th>
+                  <th className="px-4 py-3 text-center font-semibold">Free</th>
+                  <th className="px-4 py-3 text-center font-semibold text-[#18181B]">
+                    Organizer Plus
+                  </th>
+                  <th className="pl-4 py-3 text-center font-semibold">Network</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F3F4F6]">
+                {COMPARISON_ROWS.map((row) => (
+                  <tr key={row.label}>
+                    <td className="py-3 pr-4 font-medium text-[#18181B]">
+                      {row.label}
+                    </td>
+                    <td className="px-4 py-3 text-center">{renderCell(row.free)}</td>
+                    <td className="px-4 py-3 text-center">{renderCell(row.plus)}</td>
+                    <td className="pl-4 py-3 text-center">{renderCell(row.network)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </BentoCard>
+
+        {/* Payout & Billing Notes */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <BentoCard className="p-6">
+            <h3 className="text-sm font-bold text-[#18181B]">
+              How do T+2 payouts & transaction fees work?
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-[#6B7280]">
+              Paid ticket revenue is automatically scheduled for settlement 2 days after capture (T+2). The displayed transaction fee (4.5% Free, 3.0% Organizer Plus, 2.5% Network) is all-inclusive of gateway charges.
+            </p>
+          </BentoCard>
+          <BentoCard className="p-6">
+            <h3 className="text-sm font-bold text-[#18181B]">
+              Do attendees pay anything to join or RSVP?
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-[#6B7280]">
+              Never. Event discovery, group memberships, free event RSVPs, and digital QR passes are always free for attendees with no platform registration caps.
+            </p>
+          </BentoCard>
+        </div>
       </div>
     </div>
   );
