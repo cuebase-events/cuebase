@@ -197,9 +197,37 @@ function GroupWorkspaceContent() {
     }
   };
 
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<"LEADER" | "MANAGER" | "VOLUNTEER">("VOLUNTEER");
+  const [inviting, setInviting] = useState(false);
+
+  const handleInviteTeam = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!inviteEmail.trim()) return;
+    setInviting(true);
+    setErr(null);
+    setNotice(null);
+    try {
+      await v1Fetch(`/groups/${groupId}/members/invite`, {
+        method: "POST",
+        body: JSON.stringify({
+          email: inviteEmail.trim(),
+          role: inviteRole,
+        }),
+      });
+      setInviteEmail("");
+      setNotice(`Added team member as ${inviteRole}.`);
+      await loadAll();
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Failed to invite member");
+    } finally {
+      setInviting(false);
+    }
+  };
+
   const handleRoleUpdate = async (
     userId: string,
-    role: "ORGANIZER" | "VOLUNTEER" | "MEMBER",
+    role: "LEADER" | "MANAGER" | "ORGANIZER" | "VOLUNTEER" | "MEMBER",
     eventPermissions?: string[]
   ) => {
     setErr(null);
@@ -340,9 +368,16 @@ function GroupWorkspaceContent() {
   }
 
   const isOwner = caps?.my_role === "OWNER";
-  const isManager = caps?.my_role === "OWNER" || caps?.my_role === "ORGANIZER";
+  const isLeaderOrOwner = caps?.my_role === "OWNER" || caps?.my_role === "LEADER";
+  const isManager =
+    caps?.my_role === "OWNER" ||
+    caps?.my_role === "LEADER" ||
+    caps?.my_role === "MANAGER" ||
+    caps?.my_role === "ORGANIZER";
   const organizerCount = members.filter(
-    (m) => m.status === "ACTIVE" && m.role === "ORGANIZER"
+    (m) =>
+      m.status === "ACTIVE" &&
+      (m.role === "LEADER" || m.role === "MANAGER" || m.role === "ORGANIZER")
   ).length;
   const volunteerCount = members.filter(
     (m) => m.status === "ACTIVE" && m.role === "VOLUNTEER"
@@ -510,9 +545,42 @@ function GroupWorkspaceContent() {
         {tab === "members" && (
           <div className="space-y-4">
             <p className="text-xs text-muted-foreground">
-              Free tier: {organizerCount}/{caps?.max_organizers ?? "∞"} extra organizer ·{" "}
-              {volunteerCount}/{caps?.max_volunteers ?? "∞"} volunteers. Group organizers &amp; volunteers automatically inherit permissions for all events under this group.
+              Free tier: {organizerCount}/{caps?.max_organizers ?? "∞"} extra leader/manager ·{" "}
+              {volunteerCount}/{caps?.max_volunteers ?? "∞"} volunteers. Group leaders, managers &amp; volunteers automatically inherit permissions for all events under this group.
             </p>
+            {isLeaderOrOwner && (
+              <form
+                onSubmit={handleInviteTeam}
+                className="flex flex-col gap-2 rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:flex-row sm:items-center"
+              >
+                <input
+                  type="email"
+                  required
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  placeholder="Add leader, manager, or volunteer by email..."
+                  className="h-10 flex-1 rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-4 text-xs text-[#18181B] outline-none focus:border-[#18181B]"
+                />
+                <select
+                  value={inviteRole}
+                  onChange={(e) =>
+                    setInviteRole(e.target.value as "LEADER" | "MANAGER" | "VOLUNTEER")
+                  }
+                  className="h-10 rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-4 text-xs font-semibold text-[#18181B] outline-none"
+                >
+                  <option value="LEADER">Leader (Full Group &amp; Event Access)</option>
+                  <option value="MANAGER">Manager (Group Events &amp; Ops)</option>
+                  <option value="VOLUNTEER">Volunteer (Attendance &amp; QR)</option>
+                </select>
+                <button
+                  type="submit"
+                  disabled={inviting}
+                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#D4F65A] px-5 text-xs font-bold text-[#18181B] disabled:opacity-50"
+                >
+                  {inviting ? "Adding..." : "Add to Team"}
+                </button>
+              </form>
+            )}
             <div className="divide-y divide-border rounded-xl border border-border bg-surface px-4">
               {members.map((m) => (
                 <div key={m.id} className="py-4">
@@ -557,16 +625,26 @@ function GroupWorkspaceContent() {
                           </>
                         )}
 
-                        {m.status === "ACTIVE" && isOwner && (
+                        {m.status === "ACTIVE" && isLeaderOrOwner && (
                           <>
-                            {m.role !== "ORGANIZER" && (
+                            {m.role !== "LEADER" && (
                               <button
                                 type="button"
-                                onClick={() => handleRoleUpdate(m.user_id, "ORGANIZER")}
+                                onClick={() => handleRoleUpdate(m.user_id, "LEADER")}
+                                className="inline-flex items-center gap-1 border border-border px-2.5 py-1 font-mono text-[11px] hover:border-[#D4F65A]"
+                              >
+                                <Shield className="h-3 w-3 text-[#18181B]" />
+                                Make Leader
+                              </button>
+                            )}
+                            {m.role !== "MANAGER" && m.role !== "ORGANIZER" && (
+                              <button
+                                type="button"
+                                onClick={() => handleRoleUpdate(m.user_id, "MANAGER")}
                                 className="inline-flex items-center gap-1 border border-border px-2.5 py-1 font-mono text-[11px] hover:border-[#9878FF]"
                               >
                                 <Shield className="h-3 w-3 text-[#9878FF]" />
-                                Make Organizer
+                                Make Manager
                               </button>
                             )}
                             {m.role !== "VOLUNTEER" && (
@@ -584,10 +662,10 @@ function GroupWorkspaceContent() {
                                 onClick={() => handleRoleUpdate(m.user_id, "MEMBER")}
                                 className="border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
                               >
-                                Demote
+                                Demote to Attendee
                               </button>
                             )}
-                            {(m.role === "ORGANIZER" || m.role === "VOLUNTEER") && (
+                            {(m.role === "MANAGER" || m.role === "ORGANIZER" || m.role === "VOLUNTEER") && (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -598,9 +676,9 @@ function GroupWorkspaceContent() {
                                     setEditingPermsList(
                                       m.event_permissions && m.event_permissions.length > 0
                                         ? m.event_permissions
-                                        : m.role === "ORGANIZER"
-                                          ? GROUP_ORGANIZER_PERMS
-                                          : GROUP_VOLUNTEER_PERMS
+                                        : m.role === "VOLUNTEER"
+                                          ? GROUP_VOLUNTEER_PERMS
+                                          : GROUP_ORGANIZER_PERMS
                                     );
                                   }
                                 }}
@@ -609,13 +687,15 @@ function GroupWorkspaceContent() {
                                 Event Perms
                               </button>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => handleTransferOwnership(m.user_id)}
-                              className="border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
-                            >
-                              Transfer Owner
-                            </button>
+                            {isOwner && (
+                              <button
+                                type="button"
+                                onClick={() => handleTransferOwnership(m.user_id)}
+                                className="border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+                              >
+                                Transfer Owner
+                              </button>
+                            )}
                           </>
                         )}
 

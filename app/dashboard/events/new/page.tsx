@@ -98,13 +98,15 @@ function NewEventContent() {
 
   useEffect(() => {
     v1Fetch<GroupOut[]>("/groups/me")
-      .then((list) =>
-        setGroups(
-          list.filter(
-            (g) => g.my_role === "OWNER" || g.my_role === "ORGANIZER"
-          )
-        )
-      )
+      .then((list) => {
+        const eligible = list.filter((g) =>
+          ["OWNER", "LEADER", "MANAGER", "ORGANIZER"].includes(g.my_role || "")
+        );
+        setGroups(eligible);
+        if (!initialGroupId && eligible.length > 0) {
+          setGroupId((prev) => prev || eligible[0].id);
+        }
+      })
       .catch(() => setGroups([]));
     v1Fetch<SavedVenue[]>("/venues")
       .then(setSavedVenues)
@@ -126,6 +128,10 @@ function NewEventContent() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!groupId) {
+      setError("Please select a community group. All events must belong to a group.");
+      return;
+    }
     if (!startAt || !endAt) {
       setError("Please provide both start and end date/time.");
       return;
@@ -293,23 +299,35 @@ function NewEventContent() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#18181B]">
-                  Community Group (Optional)
+                  Community Group *
                 </label>
-                <select
-                  value={groupId}
-                  onChange={(e) => setGroupId(e.target.value)}
-                  className={inputClass}
-                >
-                  <option value="">Standalone Event (No Group)</option>
-                  {groups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
+                {groups.length === 0 ? (
+                  <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    You need a community group where you are Owner, Leader, or Manager before creating an event.{" "}
+                    <Link href="/dashboard/groups" className="font-bold underline">
+                      Create or manage a group
+                    </Link>
+                  </div>
+                ) : (
+                  <select
+                    required
+                    value={groupId}
+                    onChange={(e) => setGroupId(e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="" disabled>
+                      Select a group...
                     </option>
-                  ))}
-                </select>
+                    {groups.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 {groupId && (
                   <p className="mt-1.5 text-[11px] text-[#6B7280]">
-                    Group organizers &amp; volunteers automatically inherit permissions from Group Settings.
+                    Group leaders, managers &amp; volunteers automatically inherit permissions from Group Settings.
                   </p>
                 )}
               </div>
