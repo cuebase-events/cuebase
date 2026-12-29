@@ -719,6 +719,7 @@ export interface GroupOut {
   description: string;
   category: string;
   location: string;
+  country?: string;
   logo_url?: string | null;
   cover_url?: string | null;
   website?: string | null;

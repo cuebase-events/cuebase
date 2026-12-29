@@ -35,6 +35,10 @@ interface OrganizationPublic {
   cover_url?: string | null;
   brand_color: string;
   custom_domain?: string | null;
+  total_groups?: number;
+  total_members?: number;
+  total_events?: number;
+  countries_covered?: string[];
   groups: NetworkGroupBrief[];
 }
 
@@ -122,18 +126,30 @@ function PublicNetworkContent() {
 
           <DarkAnchorCard className="flex flex-col justify-between p-7 lg:col-span-4">
             <StatusPill tone="lime">Network Stats</StatusPill>
-            <div className="mt-6 grid grid-cols-2 gap-4">
+            <div className="mt-6 grid grid-cols-2 gap-4 tabular-nums">
               <div>
-                <p className="text-3xl font-bold tabular-nums text-white">
-                  {org.groups.length}
+                <p className="text-3xl font-bold text-white">
+                  {org.total_groups ?? org.groups.length}
                 </p>
-                <p className="text-xs text-zinc-400">Communities</p>
+                <p className="text-xs text-zinc-400">Groups</p>
               </div>
               <div>
-                <p className="text-3xl font-bold tabular-nums text-white">
-                  {totalMembers}
+                <p className="text-3xl font-bold text-[#D4F65A]">
+                  {org.total_members ?? totalMembers}
                 </p>
-                <p className="text-xs text-zinc-400">Total members</p>
+                <p className="text-xs text-zinc-400">Members</p>
+              </div>
+              <div>
+                <p className="text-3xl font-bold text-white">
+                  {org.total_events ?? 0}
+                </p>
+                <p className="text-xs text-zinc-400">Events</p>
+              </div>
+              <div>
+                <p className="text-3xl font-bold text-white">
+                  {org.countries_covered?.length ?? 0}
+                </p>
+                <p className="text-xs text-zinc-400">Countries</p>
               </div>
             </div>
           </DarkAnchorCard>

@@ -31,6 +31,23 @@ const CATEGORIES = [
   "Business",
 ];
 
+const COUNTRIES = [
+  "India",
+  "United States",
+  "United Kingdom",
+  "Singapore",
+  "Canada",
+  "Australia",
+  "Germany",
+  "United Arab Emirates",
+  "France",
+  "Netherlands",
+  "Japan",
+  "Brazil",
+  "Indonesia",
+  "Global / Remote",
+];
+
 const GROUP_ORGANIZER_PERMS = [
   "edit_event",
   "manage_registrations",
@@ -71,6 +88,7 @@ function DashboardGroupsContent() {
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
+  const [country, setCountry] = useState("India");
   const [category, setCategory] = useState("Tech");
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
@@ -141,6 +159,7 @@ function DashboardGroupsContent() {
         body: JSON.stringify({
           name: name.trim(),
           location: location.trim(),
+          country,
           category,
           description: description.trim(),
           visibility,
@@ -321,9 +340,27 @@ function DashboardGroupsContent() {
                   required
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="e.g. Bengaluru, IN or Online"
+                  placeholder="e.g. Bengaluru or Online"
                   className={inputClass}
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#18181B]">
+                  Country *
+                </label>
+                <select
+                  required
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className={inputClass}
+                >
+                  {COUNTRIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>

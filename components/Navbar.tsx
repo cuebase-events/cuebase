@@ -21,7 +21,8 @@ import { useAuth } from "@/components/Providers";
 
 const NAV_LINKS = [
   { label: "Explore", href: "/events" },
-  { label: "Communities", href: "/groups" },
+  { label: "Groups", href: "/groups" },
+  { label: "Communities", href: "/communities" },
   { label: "For Organizers", href: "/host" },
   { label: "Pricing", href: "/pricing" },
 ];
