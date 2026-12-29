@@ -16,7 +16,6 @@ import {
   DarkAnchorCard,
   StatusPill,
 } from "@/components/ui/BentoPrimitives";
-import { WorldMapPins, type MapPinItem } from "@/components/WorldMapPins";
 
 interface CommunityNetwork {
   id: string;
@@ -89,28 +88,6 @@ export default function CommunitiesPage() {
     };
   }, [networks]);
 
-  const mapPins = useMemo<MapPinItem[]>(() => {
-    const list: MapPinItem[] = [];
-    for (const n of filtered) {
-      for (const g of n.groups) {
-        if (typeof g.latitude === "number" && typeof g.longitude === "number") {
-          list.push({
-            id: g.id,
-            name: g.name,
-            slug: g.slug,
-            location: g.location,
-            country: g.country,
-            members_count: g.members_count,
-            latitude: g.latitude,
-            longitude: g.longitude,
-            networkName: n.name,
-          });
-        }
-      }
-    }
-    return list;
-  }, [filtered]);
-
   return (
     <div className="min-h-[calc(100svh-5rem)] bg-[#F3F4F6] px-3 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-7xl space-y-6">
@@ -173,15 +150,6 @@ export default function CommunitiesPage() {
             </Link>
           </DarkAnchorCard>
         </div>
-
-        {/* World Map of Pinned Network Groups */}
-        {!loading && (
-          <WorldMapPins
-            mode="display"
-            pins={mapPins}
-            title="Global Network Communities Map"
-          />
-        )}
 
         {/* Networks Grid */}
         {loading ? (

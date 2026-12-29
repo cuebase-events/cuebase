@@ -1,12 +1,9 @@
 "use client";
 
-import { useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { geoGraticule10, geoNaturalEarth1, geoPath } from "d3-geo";
-import { feature } from "topojson-client";
-import type { Topology } from "topojson-specification";
-import countriesAtlas from "world-atlas/countries-110m.json";
 import { MapPin, UsersThree } from "@phosphor-icons/react";
+import "leaflet/dist/leaflet.css";
 
 export interface MapPinItem {
   id: string;
@@ -19,9 +16,6 @@ export interface MapPinItem {
   longitude: number;
   networkName?: string;
 }
-
-const WIDTH = 960;
-const HEIGHT = 480;
 
 const QUICK_CITIES: { label: string; lat: number; lng: number }[] = [
   { label: "Bengaluru", lat: 12.9716, lng: 77.5946 },
@@ -39,7 +33,7 @@ export function WorldMapPins({
   pickedLat,
   pickedLng,
   onPick,
-  title = "Global Community Map",
+  title = "Community Map",
 }: {
   mode?: "display" | "picker";
   pins?: MapPinItem[];
@@ -48,170 +42,161 @@ export function WorldMapPins({
   onPick?: (lat: number, lng: number) => void;
   title?: string;
 }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mapRef = useRef<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const layerGroupRef = useRef<any>(null);
+  const onPickRef = useRef(onPick);
+  onPickRef.current = onPick;
+
   const [activePin, setActivePin] = useState<MapPinItem | null>(
     pins.length > 0 ? pins[0] : null
   );
 
-  const { projection, countryPaths, graticulePath, spherePath } = useMemo(() => {
-    const topo = countriesAtlas as unknown as Topology;
-    const countriesGeo = feature(
-      topo,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (topo.objects as any).countries
-    );
-    const proj = geoNaturalEarth1().fitExtent(
-      [
-        [16, 16],
-        [WIDTH - 16, HEIGHT - 16],
-      ],
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      countriesGeo as any
-    );
-    const pathGen = geoPath(proj);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const features = ((countriesGeo as any).features || []) as any[];
-    return {
-      projection: proj,
-      countryPaths: features.map((f, idx) => ({
-        key: String(f.id ?? idx),
-        d: pathGen(f) || "",
-      })),
-      graticulePath: pathGen(geoGraticule10()) || "",
-      spherePath: pathGen({ type: "Sphere" }) || "",
-    };
-  }, []);
+  // Initialize Leaflet map once on client
+  useEffect(() => {
+    let cancelled = false;
+    if (!containerRef.current || mapRef.current) return;
 
-  const handleSvgClick = (e: MouseEvent<SVGSVGElement>) => {
-    if (mode !== "picker" || !onPick || !projection.invert) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * WIDTH;
-    const y = ((e.clientY - rect.top) / rect.height) * HEIGHT;
-    const coords = projection.invert([x, y]);
-    if (!coords) return;
-    const [lng, lat] = coords;
-    if (
-      Number.isFinite(lat) &&
-      Number.isFinite(lng) &&
-      lat >= -90 &&
-      lat <= 90 &&
-      lng >= -180 &&
-      lng <= 180
-    ) {
-      onPick(Number(lat.toFixed(4)), Number(lng.toFixed(4)));
+    import("leaflet").then((L) => {
+      if (cancelled || !containerRef.current) return;
+
+      const initialCenter: [number, number] =
+        mode === "picker" && pickedLat != null && pickedLng != null
+          ? [pickedLat, pickedLng]
+          : pins.length > 0
+            ? [pins[0].latitude, pins[0].longitude]
+            : [20.5937, 78.9629];
+
+      const map = L.map(containerRef.current, {
+        center: initialCenter,
+        zoom: mode === "picker" && pickedLat != null ? 10 : 3,
+        minZoom: 2,
+        maxZoom: 18,
+        zoomControl: true,
+        scrollWheelZoom: true,
+      });
+
+      L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        {
+          attribution: "&copy; OpenStreetMap &copy; CARTO",
+          subdomains: "abcd",
+          maxZoom: 19,
+        }
+      ).addTo(map);
+
+      const layerGroup = L.layerGroup().addTo(map);
+      mapRef.current = map;
+      layerGroupRef.current = layerGroup;
+
+      if (mode === "picker") {
+        map.on("click", (ev: { latlng: { lat: number; lng: number } }) => {
+          const lat = Number(ev.latlng.lat.toFixed(4));
+          const lng = Number(ev.latlng.lng.toFixed(4));
+          onPickRef.current?.(lat, lng);
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+        layerGroupRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+  // Sync markers whenever pins or pickedLat/pickedLng change
+  useEffect(() => {
+    let active = true;
+    import("leaflet").then((L) => {
+      if (!active || !mapRef.current || !layerGroupRef.current) return;
+      const map = mapRef.current;
+      const group = layerGroupRef.current;
+      group.clearLayers();
+
+      if (mode === "display") {
+        const bounds: [number, number][] = [];
+        for (const p of pins) {
+          bounds.push([p.latitude, p.longitude]);
+          const marker = L.circleMarker([p.latitude, p.longitude], {
+            radius: 9,
+            fillColor: "#D4F65A",
+            color: "#18181B",
+            weight: 2.5,
+            opacity: 1,
+            fillOpacity: 0.95,
+          });
+          marker.bindTooltip(
+            `<strong>${p.name}</strong><br/>${[p.location, p.country].filter(Boolean).join(", ")}`,
+            { direction: "top" }
+          );
+          marker.on("click", () => setActivePin(p));
+          marker.addTo(group);
+        }
+        if (bounds.length === 1) {
+          map.setView(bounds[0], 10);
+        } else if (bounds.length > 1) {
+          map.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
+        }
+      } else if (pickedLat != null && pickedLng != null) {
+        L.circleMarker([pickedLat, pickedLng], {
+          radius: 9,
+          fillColor: "#D4F65A",
+          color: "#18181B",
+          weight: 2.5,
+          opacity: 1,
+          fillOpacity: 0.95,
+        }).addTo(group);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [mode, pins, pickedLat, pickedLng]);
+
+  const handleQuickCity = (lat: number, lng: number) => {
+    onPick?.(lat, lng);
+    if (mapRef.current) {
+      mapRef.current.flyTo([lat, lng], 10, { duration: 0.6 });
     }
   };
 
-  const pickedPt =
-    pickedLat != null && pickedLng != null
-      ? projection([pickedLng, pickedLat])
-      : null;
-
   return (
-    <div className="overflow-hidden rounded-3xl bg-[#18181B] p-5 text-white sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+    <div className="overflow-hidden rounded-3xl bg-[#18181B] p-4 text-white sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
         <div className="flex items-center gap-2">
           <MapPin size={16} weight="duotone" className="text-[#D4F65A]" />
           <span className="text-sm font-bold tracking-tight">{title}</span>
         </div>
         {mode === "display" ? (
           <span className="text-xs text-zinc-400 tabular-nums">
-            {pins.length} pinned {pins.length === 1 ? "group" : "groups"}
+            {pins.length} pinned {pins.length === 1 ? "group" : "groups"} · scroll or +/− to zoom
           </span>
         ) : (
           <span className="text-xs text-zinc-400 tabular-nums">
             {pickedLat != null && pickedLng != null
-              ? `${pickedLat.toFixed(2)}, ${pickedLng.toFixed(2)}`
-              : "Click map to drop pin"}
+              ? `${pickedLat.toFixed(4)}, ${pickedLng.toFixed(4)}`
+              : "Click anywhere on the map to drop pin"}
           </span>
         )}
       </div>
 
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0B0B0E]">
-        <svg
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          onClick={handleSvgClick}
-          className={`h-auto w-full select-none ${mode === "picker" ? "cursor-crosshair" : ""}`}
-        >
-          {spherePath && (
-            <path d={spherePath} fill="#111115" stroke="#27272A" strokeWidth={1} />
-          )}
-          {graticulePath && (
-            <path
-              d={graticulePath}
-              fill="none"
-              stroke="#1F1F26"
-              strokeWidth={0.6}
-            />
-          )}
-
-          <g>
-            {countryPaths.map((c) => (
-              <path
-                key={c.key}
-                d={c.d}
-                fill="#27272A"
-                stroke="#3F3F46"
-                strokeWidth={0.5}
-              />
-            ))}
-          </g>
-
-          {mode === "display" &&
-            pins.map((p) => {
-              const pt = projection([p.longitude, p.latitude]);
-              if (!pt) return null;
-              const [x, y] = pt;
-              const isActive = activePin?.id === p.id;
-              return (
-                <g
-                  key={p.id}
-                  className="cursor-pointer"
-                  onClick={() => setActivePin(p)}
-                  onMouseEnter={() => setActivePin(p)}
-                >
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={isActive ? 14 : 9}
-                    fill="#D4F65A"
-                    fillOpacity={0.25}
-                  />
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={isActive ? 6 : 4.5}
-                    fill="#D4F65A"
-                    stroke="#18181B"
-                    strokeWidth={1.5}
-                  />
-                </g>
-              );
-            })}
-
-          {mode === "picker" && pickedPt && (
-            <g>
-              <circle
-                cx={pickedPt[0]}
-                cy={pickedPt[1]}
-                r={14}
-                fill="#D4F65A"
-                fillOpacity={0.28}
-              />
-              <circle
-                cx={pickedPt[0]}
-                cy={pickedPt[1]}
-                r={6}
-                fill="#D4F65A"
-                stroke="#18181B"
-                strokeWidth={1.5}
-              />
-            </g>
-          )}
-        </svg>
-      </div>
+      <div
+        ref={containerRef}
+        className={`relative z-0 w-full overflow-hidden rounded-2xl border border-white/10 ${
+          mode === "picker" ? "h-[240px]" : "h-[280px] sm:h-[320px]"
+        }`}
+      />
 
       {mode === "display" && activePin && (
-        <div className="mt-4 flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 sm:flex-row sm:items-center">
+        <div className="mt-3.5 flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 sm:flex-row sm:items-center">
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-white">
               {activePin.name}
@@ -240,12 +225,12 @@ export function WorldMapPins({
 
       {mode === "picker" && onPick && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-zinc-400">Quick pin:</span>
+          <span className="text-[11px] text-zinc-400">Quick zoom:</span>
           {QUICK_CITIES.map((c) => (
             <button
               key={c.label}
               type="button"
-              onClick={() => onPick(c.lat, c.lng)}
+              onClick={() => handleQuickCity(c.lat, c.lng)}
               className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:border-[#D4F65A] hover:text-[#D4F65A]"
             >
               {c.label}
