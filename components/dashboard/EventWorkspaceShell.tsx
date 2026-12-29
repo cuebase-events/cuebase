@@ -86,19 +86,28 @@ function EventWorkspaceShellInner({
   const has = (p: string) => isOwner || perms.has(p);
 
   const base = `/dashboard/events/${event.id}`;
-  const tabs = [
-    { key: "overview", label: "Overview", href: base, show: true },
-    { key: "attendees", label: "Registrations & Attendees", href: `${base}/attendees`, show: !isVolunteer && (has("manage_attendees") || has("manage_registrations")) },
-    { key: "tickets", label: "Tickets", href: `${base}/tickets`, show: !event.is_free && !isVolunteer && has("manage_tickets") },
-    { key: "venues", label: "Venues", href: `${base}/venues`, show: !isVolunteer && has("manage_venues") },
-    { key: "sessions", label: "Sessions", href: `${base}/sessions`, show: !isVolunteer && has("manage_sessions") },
-    { key: "checkpoints", label: "Checkpoints", href: `${base}/checkpoints`, show: !isVolunteer && has("manage_checkpoints") },
-    { key: "checkin", label: "Attendance & QR", href: `${base}/checkin`, show: has("scan_qr") || has("manage_checkin") || has("view_attendance") },
-    { key: "team", label: "Team", href: `${base}/team`, show: isOwner || has("manage_team") },
-    { key: "volunteers", label: "Volunteers", href: `${base}/volunteers`, show: isVolunteer || has("manage_volunteers") || has("assign_volunteers") },
-    { key: "analytics", label: "Analytics", href: `${base}/analytics`, show: !isVolunteer && has("view_analytics") },
-    { key: "settings", label: "Settings", href: `${base}/settings`, show: isOwner || has("edit_event") },
-  ].filter((t) => t.show);
+  const tabs = isVolunteer
+    ? [
+        {
+          key: "checkin",
+          label: "Attendance & QR",
+          href: `${base}/checkin`,
+          show: true,
+        },
+      ]
+    : [
+        { key: "overview", label: "Overview", href: base, show: true },
+        { key: "attendees", label: "Registrations & Attendees", href: `${base}/attendees`, show: has("manage_attendees") || has("manage_registrations") },
+        { key: "tickets", label: "Tickets", href: `${base}/tickets`, show: !event.is_free && has("manage_tickets") },
+        { key: "venues", label: "Venues", href: `${base}/venues`, show: has("manage_venues") },
+        { key: "sessions", label: "Sessions", href: `${base}/sessions`, show: has("manage_sessions") },
+        { key: "checkpoints", label: "Checkpoints", href: `${base}/checkpoints`, show: has("manage_checkpoints") },
+        { key: "checkin", label: "Attendance & QR", href: `${base}/checkin`, show: has("scan_qr") || has("manage_checkin") || has("view_attendance") },
+        { key: "team", label: "Team", href: `${base}/team`, show: isOwner || has("manage_team") },
+        { key: "volunteers", label: "Volunteers", href: `${base}/volunteers`, show: has("manage_volunteers") || has("assign_volunteers") },
+        { key: "analytics", label: "Analytics", href: `${base}/analytics`, show: has("view_analytics") },
+        { key: "settings", label: "Settings", href: `${base}/settings`, show: isOwner || has("edit_event") },
+      ].filter((t) => t.show);
 
   return (
     <div className="space-y-6 pb-8">

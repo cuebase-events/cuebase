@@ -82,17 +82,11 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
 
   const baseItems: SidebarNavItem[] = isVolunteerOnly && activeEventId
     ? [
-        { label: "Overview", href: "/dashboard", iconKey: "overview" },
         { label: "Manage Events", href: "/dashboard/events", iconKey: "events" },
         {
           label: "Check-in & QR",
           href: `/dashboard/events/${activeEventId}/checkin`,
           iconKey: "checkin",
-        },
-        {
-          label: "Volunteers",
-          href: `/dashboard/events/${activeEventId}/volunteers`,
-          iconKey: "groups",
         },
       ]
     : [

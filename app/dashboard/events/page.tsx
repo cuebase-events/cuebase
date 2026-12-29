@@ -506,17 +506,7 @@ export default function ManageEventsPage() {
                         }`}
                       >
                         <QrCode size={14} weight="duotone" />
-                        QR Check-in
-                      </Link>
-                    )}
-
-                    {isVolunteer && (
-                      <Link
-                        href={`/dashboard/events/${ev.id}/volunteers`}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-semibold text-[#18181B] hover:bg-[#F3F4F6]"
-                      >
-                        <UsersThree size={14} />
-                        Volunteer Hub
+                        {isVolunteer ? "Take Attendance (QR)" : "QR Check-in"}
                       </Link>
                     )}
 

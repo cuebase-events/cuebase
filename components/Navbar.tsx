@@ -7,6 +7,7 @@ import {
   Bell,
   CalendarBlank,
   CaretDown,
+  CreditCard,
   Gear,
   List,
   Plus,
@@ -146,6 +147,14 @@ export function PublicNavbar() {
                     >
                       <Ticket size={16} weight="duotone" />
                       <span>Profile &amp; Tickets</span>
+                    </Link>
+                    <Link
+                      href="/payments"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium hover:bg-[#F3F4F6]"
+                    >
+                      <CreditCard size={16} weight="duotone" />
+                      <span>Payments &amp; Refunds</span>
                     </Link>
                     <Link
                       href="/dashboard"

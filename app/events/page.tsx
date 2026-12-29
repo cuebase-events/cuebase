@@ -227,8 +227,17 @@ function EventsDirectoryContent() {
 
               return (
                 <Link key={ev.id} href={`/events/${ev.slug}`} className="group">
-                  <BentoCard className="flex h-full flex-col justify-between p-5 transition-colors group-hover:border-[#18181B]/40">
+                  <BentoCard className="flex h-full flex-col justify-between overflow-hidden p-5 transition-colors group-hover:border-[#18181B]/40">
                     <div>
+                      {ev.cover_url && (
+                        <div className="-mx-5 -mt-5 mb-4 h-36 overflow-hidden border-b border-[#E5E7EB] bg-[#18181B]">
+                          <img
+                            src={ev.cover_url}
+                            alt={ev.title}
+                            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                          />
+                        </div>
+                      )}
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <StatusPill tone="lavender">{ev.category}</StatusPill>
@@ -246,6 +255,18 @@ function EventsDirectoryContent() {
                       <h2 className="mt-4 line-clamp-2 text-lg font-bold tracking-tight text-[#18181B]">
                         {ev.title}
                       </h2>
+                      {ev.network && (
+                        <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#52525B]">
+                          {ev.network.logo_url && (
+                            <img
+                              src={ev.network.logo_url}
+                              alt={ev.network.name}
+                              className="h-4 w-4 rounded-full object-cover"
+                            />
+                          )}
+                          <span>{ev.network.name}</span>
+                        </div>
+                      )}
                       <p className="mt-2 line-clamp-2 text-sm text-[#6B7280]">
                         {ev.description}
                       </p>

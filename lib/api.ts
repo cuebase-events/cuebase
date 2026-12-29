@@ -566,6 +566,13 @@ export interface EventOut {
     slug: string;
     logo_url?: string | null;
   } | null;
+  network?: {
+    id: string;
+    name: string;
+    slug: string;
+    logo_url?: string | null;
+    cover_url?: string | null;
+  } | null;
   series_id?: string | null;
   start_at: string;
   end_at: string;
@@ -725,6 +732,13 @@ export interface GroupOut {
   status: string;
   members_count: number;
   organizers: GroupMemberOut[];
+  network?: {
+    id: string;
+    name: string;
+    slug: string;
+    logo_url?: string | null;
+    cover_url?: string | null;
+  } | null;
   my_role?: "OWNER" | "LEADER" | "MANAGER" | "ORGANIZER" | "VOLUNTEER" | "MEMBER" | null;
   my_membership_status?: "PENDING" | "ACTIVE" | "REJECTED" | "BANNED" | "LEFT" | null;
   created_at: string;

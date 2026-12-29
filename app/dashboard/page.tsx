@@ -48,6 +48,7 @@ export default function DashboardOverviewPage() {
   const [overview, setOverview] = useState<OrganizerOverview | null>(null);
   const [events, setEvents] = useState<EventOut[]>([]);
   const [invitations, setInvitations] = useState<TeamInvitation[]>([]);
+  const [feeBps, setFeeBps] = useState<number>(450);
   const [filter, setFilter] = useState<"ALL" | "PUBLISHED" | "DRAFT" | "CANCELLED">("ALL");
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -56,14 +57,29 @@ export default function DashboardOverviewPage() {
     setLoading(true);
     setErr(null);
     try {
-      const [ov, evData, invs] = await Promise.all([
+      const [ov, evData, invs, subs, plans] = await Promise.all([
         v1Fetch<OrganizerOverview>("/organizer/overview"),
         v1Fetch<EventOut[]>("/events/me"),
         v1Fetch<TeamInvitation[]>("/events/team/invitations/me").catch(() => []),
+        v1Fetch<{ plan_code: string; status: string }[]>("/subscriptions/me").catch(
+          () => []
+        ),
+        v1Fetch<{ code: string; transaction_fee_bps: number }[]>(
+          "/subscriptions/plans",
+          { requireAuth: false }
+        ).catch(() => []),
       ]);
       setOverview(ov);
       setEvents(evData);
       setInvitations(invs.filter((i) => i.status === "PENDING"));
+      const activeSub = subs.find((s) => s.status === "ACTIVE");
+      const activeCode = activeSub?.plan_code || "FREE";
+      const matchedPlan = plans.find((p) => p.code === activeCode);
+      if (matchedPlan) {
+        setFeeBps(matchedPlan.transaction_fee_bps);
+      } else {
+        setFeeBps(activeCode === "NETWORK" ? 250 : activeCode === "ORGANIZER_PLUS" ? 300 : 450);
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : "Failed to load organizer workspace");
     } finally {
@@ -117,9 +133,9 @@ export default function DashboardOverviewPage() {
   const freePct = totalRegs > 0 ? Math.round((freeRegs / totalRegs) * 100) : 0;
   const paidPct = totalRegs > 0 ? 100 - freePct : 0;
 
-  // Net revenue = gross minus 4% inclusive fee
+  const feePctLabel = (feeBps / 100).toFixed(1);
   const grossPaise = overview?.ticket_revenue_paise ?? 0;
-  const netPaise = Math.round(grossPaise * 0.96);
+  const netPaise = Math.round(grossPaise * (1 - feeBps / 10000));
 
   // Category breakdown (top 3)
   const catCounts = new Map<string, number>();
@@ -356,7 +372,7 @@ export default function DashboardOverviewPage() {
                 <span className="text-xs font-semibold text-[#6B7280]">
                   Net Revenue
                 </span>
-                <StatusPill tone="neutral">After 4% fee</StatusPill>
+                <StatusPill tone="neutral">After {feePctLabel}% fee</StatusPill>
               </div>
               <div className="mt-4">
                 <p className="text-3xl font-bold tracking-tight text-[#18181B] tabular-nums">

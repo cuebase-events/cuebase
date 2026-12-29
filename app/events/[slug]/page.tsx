@@ -31,6 +31,10 @@ import {
   DarkAnchorCard,
   StatusPill,
 } from "@/components/ui/BentoPrimitives";
+import {
+  DiscussionThreads,
+  type ThreadPost,
+} from "@/components/DiscussionThreads";
 
 function EventDetailContent() {
   const params = useParams<{ slug: string }>();
@@ -42,6 +46,7 @@ function EventDetailContent() {
   const [occurrences, setOccurrences] = useState<EventOccurrenceOut[]>([]);
   const [tickets, setTickets] = useState<TicketTierOut[]>([]);
   const [questions, setQuestions] = useState<RegistrationQuestion[]>([]);
+  const [discussions, setDiscussions] = useState<ThreadPost[]>([]);
   const [selectedTicketId, setSelectedTicketId] = useState<string>("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [showRegisterForm, setShowRegisterForm] = useState(false);
@@ -60,17 +65,21 @@ function EventDetailContent() {
         requireAuth: false,
       });
       setEvent(data);
-      const [tix, qs] = await Promise.all([
+      const [tix, qs, disc] = await Promise.all([
         v1Fetch<TicketTierOut[]>(`/events/${data.id}/tickets`, {
           requireAuth: false,
         }).catch(() => []),
         v1Fetch<RegistrationQuestion[]>(`/events/${data.id}/questions`, {
           requireAuth: false,
         }).catch(() => []),
+        v1Fetch<ThreadPost[]>(`/events/${data.id}/discussions`, {
+          requireAuth: false,
+        }).catch(() => []),
       ]);
       setTickets(tix);
       if (tix.length > 0) setSelectedTicketId(tix[0].id);
       setQuestions(qs);
+      setDiscussions(disc);
       if (user) {
         setAnswers((prev) => ({
           default_name: prev.default_name || user.displayName || "",
@@ -299,16 +308,35 @@ function EventDetailContent() {
                 {event.title}
               </h1>
 
-              {event.group && (
-                <p className="mt-2 text-sm text-[#6B7280]">
-                  Hosted by{" "}
-                  <Link
-                    href={`/groups/${event.group.slug}`}
-                    className="font-semibold text-[#18181B] underline"
-                  >
-                    {event.group.name}
-                  </Link>
-                </p>
+              {(event.group || event.network) && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#6B7280]">
+                  {event.group && (
+                    <span>
+                      Hosted by{" "}
+                      <Link
+                        href={`/groups/${event.group.slug}`}
+                        className="font-semibold text-[#18181B] underline"
+                      >
+                        {event.group.name}
+                      </Link>
+                    </span>
+                  )}
+                  {event.network && (
+                    <Link
+                      href={`/network/${event.network.slug}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-2.5 py-0.5 text-xs font-semibold text-[#18181B] hover:border-[#18181B]"
+                    >
+                      {event.network.logo_url && (
+                        <img
+                          src={event.network.logo_url}
+                          alt={event.network.name}
+                          className="h-4 w-4 rounded-full object-cover"
+                        />
+                      )}
+                      <span>Under {event.network.name}</span>
+                    </Link>
+                  )}
+                </div>
               )}
 
               <div className="mt-6 grid grid-cols-1 gap-3 border-t border-[#E5E7EB] pt-6 sm:grid-cols-2">
@@ -472,6 +500,17 @@ function EventDetailContent() {
                 </div>
               </BentoCard>
             )}
+
+            {/* Event Discussions (Reddit-style threads) */}
+            <BentoCard className="p-6 sm:p-8">
+              <DiscussionThreads
+                basePath={`/events/${event.id}/discussions`}
+                posts={discussions}
+                canPost={Boolean(user)}
+                loginHint="Sign in to start a discussion thread, reply, or upvote."
+                onReload={loadEvent}
+              />
+            </BentoCard>
           </div>
 
           {/* Right Column: Sticky Dark Charcoal Anchor Card */}
@@ -573,7 +612,7 @@ function EventDetailContent() {
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Gateway + Platform (4% inclusive)</span>
+                        <span>Gateway + Platform Fee</span>
                         <span>Included</span>
                       </div>
                     </div>

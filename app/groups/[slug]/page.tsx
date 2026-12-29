@@ -1,13 +1,13 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowUpRight,
+  Buildings,
   CalendarBlank,
-  ChatText,
   Gear,
   Globe,
   Lock,
@@ -18,6 +18,10 @@ import {
   UsersThree,
 } from "@phosphor-icons/react";
 import { useAuth } from "@/components/Providers";
+import {
+  DiscussionThreads,
+  type ThreadPost,
+} from "@/components/DiscussionThreads";
 import {
   ApiError,
   v1Fetch,
@@ -31,19 +35,11 @@ import {
   StatusPill,
 } from "@/components/ui/BentoPrimitives";
 
-interface DiscussionReply {
-  id: string;
-  author_name: string;
-  body: string;
-  created_at: string;
-}
-
-interface GroupPost {
+interface GroupAnnouncement {
   id: string;
   title: string;
   body: string;
   author_name: string;
-  replies?: DiscussionReply[];
   created_at: string;
 }
 
@@ -64,19 +60,13 @@ function GroupDetailContent() {
 
   const [group, setGroup] = useState<GroupOut | null>(null);
   const [events, setEvents] = useState<EventOut[]>([]);
-  const [announcements, setAnnouncements] = useState<GroupPost[]>([]);
-  const [discussions, setDiscussions] = useState<GroupPost[]>([]);
+  const [announcements, setAnnouncements] = useState<GroupAnnouncement[]>([]);
+  const [discussions, setDiscussions] = useState<ThreadPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showJoinQuestions, setShowJoinQuestions] = useState(false);
   const [answers, setAnswers] = useState<string[]>([]);
-
-  const [discTitle, setDiscTitle] = useState("");
-  const [discBody, setDiscBody] = useState("");
-  const [postingDisc, setPostingDisc] = useState(false);
-  const [replyBodies, setReplyBodies] = useState<Record<string, string>>({});
-  const [postingReplyId, setPostingReplyId] = useState<string | null>(null);
 
   const loadGroup = useCallback(async () => {
     if (!slug) return;
@@ -94,10 +84,10 @@ function GroupDetailContent() {
           `/events?group_id=${data.id}&page_size=20`,
           { requireAuth: false }
         ).catch(() => ({ items: [] as EventOut[] })),
-        v1Fetch<GroupPost[]>(`/groups/${data.id}/announcements`, {
+        v1Fetch<GroupAnnouncement[]>(`/groups/${data.id}/announcements`, {
           requireAuth: false,
         }).catch(() => []),
-        v1Fetch<GroupPost[]>(`/groups/${data.id}/discussions`, {
+        v1Fetch<ThreadPost[]>(`/groups/${data.id}/discussions`, {
           requireAuth: false,
         }).catch(() => []),
       ]);
@@ -158,44 +148,6 @@ function GroupDetailContent() {
       setError(e instanceof Error ? e.message : "Could not leave group.");
     } finally {
       setBusy(false);
-    }
-  };
-
-  const handlePostDiscussion = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!group || !discTitle.trim() || !discBody.trim()) return;
-    setPostingDisc(true);
-    try {
-      await v1Fetch(`/groups/${group.id}/discussions`, {
-        method: "POST",
-        body: JSON.stringify({ title: discTitle.trim(), body: discBody.trim() }),
-      });
-      setDiscTitle("");
-      setDiscBody("");
-      await loadGroup();
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Could not post discussion.");
-    } finally {
-      setPostingDisc(false);
-    }
-  };
-
-  const handlePostReply = async (discussionId: string) => {
-    if (!group) return;
-    const text = (replyBodies[discussionId] || "").trim();
-    if (!text) return;
-    setPostingReplyId(discussionId);
-    try {
-      await v1Fetch(`/groups/${group.id}/discussions/${discussionId}/replies`, {
-        method: "POST",
-        body: JSON.stringify({ body: text }),
-      });
-      setReplyBodies((prev) => ({ ...prev, [discussionId]: "" }));
-      await loadGroup();
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Could not post reply.");
-    } finally {
-      setPostingReplyId(null);
     }
   };
 
@@ -292,6 +244,23 @@ function GroupDetailContent() {
                     <StatusPill tone="lime">
                       {ROLE_LABEL[group.my_role] || group.my_role}
                     </StatusPill>
+                  )}
+                  {group.network && (
+                    <Link
+                      href={`/network/${group.network.slug}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-3 py-1 text-[11px] font-semibold text-[#18181B] transition-colors hover:border-[#18181B]"
+                    >
+                      {group.network.logo_url ? (
+                        <img
+                          src={group.network.logo_url}
+                          alt={group.network.name}
+                          className="h-4 w-4 rounded-full object-cover"
+                        />
+                      ) : (
+                        <Buildings size={12} weight="duotone" />
+                      )}
+                      <span>Under {group.network.name}</span>
+                    </Link>
                   )}
                 </div>
                 <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#18181B] sm:text-4xl">
@@ -520,108 +489,15 @@ function GroupDetailContent() {
               )}
             </BentoCard>
 
-            {/* Discussions */}
+            {/* Discussions (Reddit-style threads) */}
             <BentoCard className="p-6 sm:p-7">
-              <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-[#18181B]">
-                <ChatText size={18} weight="duotone" />
-                <span>Discussions ({discussions.length})</span>
-              </h2>
-
-              {isActiveMember && (
-                <form onSubmit={handlePostDiscussion} className="mt-4 space-y-2.5">
-                  <input
-                    type="text"
-                    required
-                    value={discTitle}
-                    onChange={(e) => setDiscTitle(e.target.value)}
-                    placeholder="Start a topic..."
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] px-3.5 py-2 text-xs text-[#18181B] outline-none focus:border-[#18181B]"
-                  />
-                  <textarea
-                    rows={2}
-                    required
-                    value={discBody}
-                    onChange={(e) => setDiscBody(e.target.value)}
-                    placeholder="Share a question or update with members..."
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] px-3.5 py-2 text-xs text-[#18181B] outline-none focus:border-[#18181B]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={postingDisc}
-                    className="inline-flex h-9 items-center rounded-full bg-[#18181B] px-4 text-xs font-semibold text-white disabled:opacity-50"
-                  >
-                    {postingDisc ? "Posting..." : "Post Discussion"}
-                  </button>
-                </form>
-              )}
-
-              {discussions.length === 0 ? (
-                <p className="mt-3 text-xs text-[#6B7280]">
-                  No discussions yet.
-                </p>
-              ) : (
-                <div className="mt-4 space-y-3">
-                  {discussions.map((d) => (
-                    <div
-                      key={d.id}
-                      className="rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] p-4"
-                    >
-                      <p className="text-sm font-bold text-[#18181B]">
-                        {d.title}
-                      </p>
-                      <p className="mt-1 whitespace-pre-wrap text-xs text-[#52525B]">
-                        {d.body}
-                      </p>
-                      <p className="mt-2 text-[11px] text-[#71717A]">
-                        {d.author_name || "Member"} ·{" "}
-                        {new Date(d.created_at).toLocaleDateString("en-IN")}
-                      </p>
-
-                      {d.replies && d.replies.length > 0 && (
-                        <div className="mt-3 space-y-2 border-t border-[#E5E7EB] pt-3">
-                          {d.replies.map((r) => (
-                            <div
-                              key={r.id}
-                              className="rounded-xl bg-white px-3 py-2 text-xs"
-                            >
-                              <p className="text-[#18181B]">{r.body}</p>
-                              <p className="mt-1 text-[10px] text-[#71717A]">
-                                {r.author_name || "Member"} ·{" "}
-                                {new Date(r.created_at).toLocaleDateString("en-IN")}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {isActiveMember && (
-                        <div className="mt-3 flex gap-2">
-                          <input
-                            type="text"
-                            value={replyBodies[d.id] || ""}
-                            onChange={(e) =>
-                              setReplyBodies((prev) => ({
-                                ...prev,
-                                [d.id]: e.target.value,
-                              }))
-                            }
-                            placeholder="Write a reply..."
-                            className="h-8 flex-1 rounded-full border border-[#E5E7EB] bg-white px-3.5 text-xs text-[#18181B] outline-none focus:border-[#18181B]"
-                          />
-                          <button
-                            type="button"
-                            disabled={postingReplyId === d.id}
-                            onClick={() => handlePostReply(d.id)}
-                            className="inline-flex h-8 items-center rounded-full bg-[#18181B] px-3.5 text-[11px] font-semibold text-white disabled:opacity-50"
-                          >
-                            {postingReplyId === d.id ? "..." : "Reply"}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+              <DiscussionThreads
+                basePath={`/groups/${group.id}/discussions`}
+                posts={discussions}
+                canPost={isActiveMember}
+                loginHint="Join this community to start discussion threads and reply."
+                onReload={loadGroup}
+              />
             </BentoCard>
           </div>
 

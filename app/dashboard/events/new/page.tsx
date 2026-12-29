@@ -687,7 +687,7 @@ function NewEventContent() {
                 <span>Ticketing &amp; Publish</span>
               </span>
               <StatusPill tone={isFree ? "lime" : "lavender"}>
-                {isFree ? "Free (₹0)" : "Paid (4% fee)"}
+                {isFree ? "Free (₹0)" : "Paid Tickets"}
               </StatusPill>
             </div>
 
