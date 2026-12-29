@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Buildings, Stack, Megaphone, Plus } from "@phosphor-icons/react";
+import { useAuth } from "@/components/Providers";
 import { v1Fetch, type GroupOut } from "@/lib/api";
 import { WorldMapPins } from "@/components/WorldMapPins";
 
@@ -13,6 +14,7 @@ interface OrganizationOut {
   description: string;
   brand_color: string;
   custom_domain?: string | null;
+  owner_id?: string;
   group_ids: string[];
   groups: {
     id: string;
@@ -36,6 +38,7 @@ interface NetworkAnalytics {
 }
 
 export default function NetworkDashboardPage() {
+  const { user } = useAuth();
   const [orgs, setOrgs] = useState<OrganizationOut[]>([]);
   const [myGroups, setMyGroups] = useState<GroupOut[]>([]);
   const [hasNetworkPlan, setHasNetworkPlan] = useState<boolean>(false);
@@ -263,6 +266,17 @@ export default function NetworkDashboardPage() {
             >
               Compare Plans
             </Link>
+          </div>
+        </div>
+      ) : orgs.some((o) => !o.owner_id || o.owner_id === user?.uid) ? (
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-surface p-5">
+          <div>
+            <p className="text-sm font-bold text-foreground">
+              1 Network per account limit active
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Your account already owns a Network. You can link unlimited groups under it below.
+            </p>
           </div>
         </div>
       ) : (
