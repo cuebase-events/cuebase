@@ -25,6 +25,7 @@ import {
   DarkAnchorCard,
   StatusPill,
 } from "@/components/ui/BentoPrimitives";
+import { WorldMapPins } from "@/components/WorldMapPins";
 
 interface GroupCapabilities {
   group_id: string;
@@ -123,9 +124,13 @@ function GroupWorkspaceContent() {
 
   // Settings form
   const [sName, setSName] = useState("");
+  const [sSlug, setSSlug] = useState("");
   const [sDescription, setSDescription] = useState("");
   const [sCategory, setSCategory] = useState("Tech");
   const [sLocation, setSLocation] = useState("");
+  const [sCountry, setSCountry] = useState("India");
+  const [sLat, setSLat] = useState<number | null>(null);
+  const [sLng, setSLng] = useState<number | null>(null);
   const [sWebsite, setSWebsite] = useState("");
   const [sLogoUrl, setSLogoUrl] = useState("");
   const [sCoverUrl, setSCoverUrl] = useState("");
@@ -152,6 +157,14 @@ function GroupWorkspaceContent() {
       setSDescription(g.description);
       setSCategory(g.category);
       setSLocation(g.location);
+      setSName(g.name);
+      setSSlug(g.slug || "");
+      setSDescription(g.description || "");
+      setSCategory(g.category || "Tech");
+      setSLocation(g.location || "");
+      setSCountry(g.country || "India");
+      setSLat(g.latitude ?? null);
+      setSLng(g.longitude ?? null);
       setSWebsite(g.website || "");
       setSLogoUrl(g.logo_url || "");
       setSCoverUrl(g.cover_url || "");
@@ -312,10 +325,14 @@ function GroupWorkspaceContent() {
       await v1Fetch(`/groups/${groupId}`, {
         method: "PATCH",
         body: JSON.stringify({
-          name: sName.trim(),
+          ...(group?.network ? {} : { name: sName.trim() }),
+          ...(group?.network && sSlug.trim() ? { slug: sSlug.trim() } : {}),
           description: sDescription.trim(),
           category: sCategory,
           location: sLocation.trim(),
+          country: sCountry,
+          latitude: sLat,
+          longitude: sLng,
           website: sWebsite.trim() || null,
           logo_url: sLogoUrl.trim() || null,
           cover_url: sCoverUrl.trim() || null,
@@ -916,16 +933,36 @@ function GroupWorkspaceContent() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block font-mono text-[11px] uppercase text-muted-foreground">
-                  Group Name
+                  Group Name {group.network ? "(Managed by Network)" : ""}
                 </label>
                 <input
                   type="text"
                   required
+                  disabled={Boolean(group.network)}
                   value={sName}
                   onChange={(e) => setSName(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm disabled:opacity-60"
                 />
+                {group.network && (
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Name is locked while under {group.network.name}.
+                  </p>
+                )}
               </div>
+              {group.network && (
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-muted-foreground">
+                    Custom URL Slug (Network Plan)
+                  </label>
+                  <input
+                    type="text"
+                    value={sSlug}
+                    onChange={(e) => setSSlug(e.target.value)}
+                    placeholder="custom-group-url"
+                    className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-sm"
+                  />
+                </div>
+              )}
               <div>
                 <label className="block font-mono text-[11px] uppercase text-muted-foreground">
                   Category
@@ -952,6 +989,49 @@ function GroupWorkspaceContent() {
                   value={sLocation}
                   onChange={(e) => setSLocation(e.target.value)}
                   className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block font-mono text-[11px] uppercase text-muted-foreground">
+                  Country
+                </label>
+                <select
+                  value={sCountry}
+                  onChange={(e) => setSCountry(e.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                >
+                  {[
+                    "India",
+                    "United States",
+                    "United Kingdom",
+                    "Singapore",
+                    "Canada",
+                    "Australia",
+                    "Germany",
+                    "United Arab Emirates",
+                    "France",
+                    "Netherlands",
+                    "Japan",
+                    "Brazil",
+                    "Indonesia",
+                    "Global / Remote",
+                  ].map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <WorldMapPins
+                  mode="picker"
+                  title="Group Map Pin"
+                  pickedLat={sLat}
+                  pickedLng={sLng}
+                  onPick={(lat, lng) => {
+                    setSLat(lat);
+                    setSLng(lng);
+                  }}
                 />
               </div>
               <div>

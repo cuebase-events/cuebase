@@ -20,6 +20,7 @@ import {
   type GroupOut,
 } from "@/lib/api";
 import { BentoCard, StatusPill } from "@/components/ui/BentoPrimitives";
+import { WorldMapPins } from "@/components/WorldMapPins";
 
 const CATEGORIES = [
   "Tech",
@@ -89,6 +90,8 @@ function DashboardGroupsContent() {
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
   const [country, setCountry] = useState("India");
+  const [latitude, setLatitude] = useState<number | null>(12.9716);
+  const [longitude, setLongitude] = useState<number | null>(77.5946);
   const [category, setCategory] = useState("Tech");
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
@@ -160,6 +163,8 @@ function DashboardGroupsContent() {
           name: name.trim(),
           location: location.trim(),
           country,
+          latitude,
+          longitude,
           category,
           description: description.trim(),
           visibility,
@@ -454,6 +459,17 @@ function DashboardGroupsContent() {
                 />
               </div>
             </div>
+
+            <WorldMapPins
+              mode="picker"
+              title="Pin Group on World Map"
+              pickedLat={latitude}
+              pickedLng={longitude}
+              onPick={(lat, lng) => {
+                setLatitude(lat);
+                setLongitude(lng);
+              }}
+            />
 
             <div className="flex items-center gap-3 pt-2">
               <button

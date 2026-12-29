@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Buildings, Stack, Megaphone, Plus } from "@phosphor-icons/react";
 import { v1Fetch, type GroupOut } from "@/lib/api";
+import { WorldMapPins } from "@/components/WorldMapPins";
 
 interface OrganizationOut {
   id: string;
@@ -13,7 +14,16 @@ interface OrganizationOut {
   brand_color: string;
   custom_domain?: string | null;
   group_ids: string[];
-  groups: { id: string; name: string; slug: string; location: string; members_count: number }[];
+  groups: {
+    id: string;
+    name: string;
+    slug: string;
+    location: string;
+    country?: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    members_count: number;
+  }[];
 }
 
 interface NetworkAnalytics {
@@ -40,6 +50,63 @@ export default function NetworkDashboardPage() {
   const [brandColor, setBrandColor] = useState("#7C3AED");
   const [annTitle, setAnnTitle] = useState("");
   const [annBody, setAnnBody] = useState("");
+
+  // Network admin group settings editor (Network plan only)
+  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
+  const [gName, setGName] = useState("");
+  const [gSlug, setGSlug] = useState("");
+  const [gLocation, setGLocation] = useState("");
+  const [gCountry, setGCountry] = useState("India");
+  const [gLat, setGLat] = useState<number | null>(null);
+  const [gLng, setGLng] = useState<number | null>(null);
+  const [gWebsite, setGWebsite] = useState("");
+  const [savingGroup, setSavingGroup] = useState(false);
+
+  const openGroupEditor = async (groupId: string) => {
+    setErr(null);
+    try {
+      const full = await v1Fetch<GroupOut>(`/groups/id/${groupId}`);
+      setEditingGroupId(groupId);
+      setGName(full.name);
+      setGSlug(full.slug);
+      setGLocation(full.location || "");
+      setGCountry(full.country || "India");
+      setGLat(full.latitude ?? null);
+      setGLng(full.longitude ?? null);
+      setGWebsite(full.website || "");
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Could not load group settings");
+    }
+  };
+
+  const handleSaveNetworkGroup = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedOrgId || !editingGroupId) return;
+    setSavingGroup(true);
+    setErr(null);
+    setNotice(null);
+    try {
+      await v1Fetch(`/organizations/${selectedOrgId}/groups/${editingGroupId}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          name: gName.trim(),
+          slug: gSlug.trim(),
+          location: gLocation.trim(),
+          country: gCountry,
+          latitude: gLat,
+          longitude: gLng,
+          website: gWebsite.trim() || null,
+        }),
+      });
+      setNotice("Group settings updated by Network Admin.");
+      setEditingGroupId(null);
+      await loadData();
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Failed to update group");
+    } finally {
+      setSavingGroup(false);
+    }
+  };
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -306,7 +373,7 @@ export default function NetworkDashboardPage() {
                   {selectedOrg.groups.map((g) => (
                     <div
                       key={g.id}
-                      className="flex items-center justify-between py-3 text-sm"
+                      className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
                     >
                       <Link
                         href={`/groups/${g.slug}`}
@@ -314,12 +381,143 @@ export default function NetworkDashboardPage() {
                       >
                         {g.name}
                       </Link>
-                      <span className="font-mono text-xs text-muted-foreground">
-                        {g.location} · {g.members_count} members
-                      </span>
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {g.location} · {g.members_count} members
+                        </span>
+                        {hasNetworkPlan && (
+                          <button
+                            type="button"
+                            onClick={() => openGroupEditor(g.id)}
+                            className="rounded-full bg-[#18181B] px-3 py-1 text-[11px] font-semibold text-white"
+                          >
+                            Manage Settings
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
+
+                {editingGroupId && hasNetworkPlan && (
+                  <form
+                    onSubmit={handleSaveNetworkGroup}
+                    className="mt-5 space-y-4 rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] p-5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-[#18181B]">
+                        Network Group Settings
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setEditingGroupId(null)}
+                        className="text-xs font-semibold text-[#52525B]"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#18181B]">
+                          Group Name
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={gName}
+                          onChange={(e) => setGName(e.target.value)}
+                          className="mt-1 h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs text-[#18181B]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#18181B]">
+                          Custom URL Slug
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={gSlug}
+                          onChange={(e) => setGSlug(e.target.value)}
+                          className="mt-1 h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 font-mono text-xs text-[#18181B]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#18181B]">
+                          Location / City
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={gLocation}
+                          onChange={(e) => setGLocation(e.target.value)}
+                          className="mt-1 h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs text-[#18181B]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#18181B]">
+                          Country
+                        </label>
+                        <select
+                          value={gCountry}
+                          onChange={(e) => setGCountry(e.target.value)}
+                          className="mt-1 h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs text-[#18181B]"
+                        >
+                          {[
+                            "India",
+                            "United States",
+                            "United Kingdom",
+                            "Singapore",
+                            "Canada",
+                            "Australia",
+                            "Germany",
+                            "United Arab Emirates",
+                            "France",
+                            "Netherlands",
+                            "Japan",
+                            "Brazil",
+                            "Indonesia",
+                            "Global / Remote",
+                          ].map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-semibold text-[#18181B]">
+                          Website URL
+                        </label>
+                        <input
+                          type="url"
+                          value={gWebsite}
+                          onChange={(e) => setGWebsite(e.target.value)}
+                          placeholder="https://..."
+                          className="mt-1 h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs text-[#18181B]"
+                        />
+                      </div>
+                    </div>
+
+                    <WorldMapPins
+                      mode="picker"
+                      title="Pin Group on Map"
+                      pickedLat={gLat}
+                      pickedLng={gLng}
+                      onPick={(lat, lng) => {
+                        setGLat(lat);
+                        setGLng(lng);
+                      }}
+                    />
+
+                    <button
+                      type="submit"
+                      disabled={savingGroup}
+                      className="inline-flex h-10 items-center rounded-full bg-[#D4F65A] px-5 text-xs font-bold text-[#18181B] disabled:opacity-50"
+                    >
+                      {savingGroup ? "Saving..." : "Save Group Settings"}
+                    </button>
+                  </form>
+                )}
 
                 {unlinkedGroups.length > 0 && (
                   <div className="mt-5 border-t border-border pt-4">

@@ -720,6 +720,8 @@ export interface GroupOut {
   category: string;
   location: string;
   country?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   logo_url?: string | null;
   cover_url?: string | null;
   website?: string | null;

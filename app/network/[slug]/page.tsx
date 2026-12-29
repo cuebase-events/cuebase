@@ -17,12 +17,16 @@ import {
   DarkAnchorCard,
   StatusPill,
 } from "@/components/ui/BentoPrimitives";
+import { WorldMapPins, type MapPinItem } from "@/components/WorldMapPins";
 
 interface NetworkGroupBrief {
   id: string;
   name: string;
   slug: string;
   location: string;
+  country?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   members_count: number;
 }
 
@@ -92,6 +96,22 @@ function PublicNetworkContent() {
   }
 
   const totalMembers = org.groups.reduce((acc, g) => acc + g.members_count, 0);
+  const mapPins: MapPinItem[] = org.groups
+    .filter(
+      (g): g is NetworkGroupBrief & { latitude: number; longitude: number } =>
+        typeof g.latitude === "number" && typeof g.longitude === "number"
+    )
+    .map((g) => ({
+      id: g.id,
+      name: g.name,
+      slug: g.slug,
+      location: g.location,
+      country: g.country,
+      members_count: g.members_count,
+      latitude: g.latitude,
+      longitude: g.longitude,
+      networkName: org.name,
+    }));
 
   return (
     <div className="min-h-[calc(100svh-5rem)] bg-[#F3F4F6] px-3 py-8 sm:px-6 sm:py-12">
@@ -154,6 +174,14 @@ function PublicNetworkContent() {
             </div>
           </DarkAnchorCard>
         </div>
+
+        {mapPins.length > 0 && (
+          <WorldMapPins
+            mode="display"
+            pins={mapPins}
+            title={`${org.name} — Group Locations`}
+          />
+        )}
 
         <BentoCard className="p-6 sm:p-8">
           <h2 className="text-lg font-bold tracking-tight text-[#18181B]">
