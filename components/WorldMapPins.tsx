@@ -1,7 +1,11 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
+import { geoGraticule10, geoNaturalEarth1, geoPath } from "d3-geo";
+import { feature } from "topojson-client";
+import type { Topology } from "topojson-specification";
+import countriesAtlas from "world-atlas/countries-110m.json";
 import { MapPin, UsersThree } from "@phosphor-icons/react";
 
 export interface MapPinItem {
@@ -16,17 +20,8 @@ export interface MapPinItem {
   networkName?: string;
 }
 
-function project(lat: number, lng: number) {
-  const x = ((lng + 180) / 360) * 1000;
-  const y = ((90 - lat) / 180) * 500;
-  return { x, y };
-}
-
-function unproject(xNorm: number, yNorm: number) {
-  const lng = Number((xNorm * 360 - 180).toFixed(4));
-  const lat = Number((90 - yNorm * 180).toFixed(4));
-  return { lat, lng };
-}
+const WIDTH = 960;
+const HEIGHT = 480;
 
 const QUICK_CITIES: { label: string; lat: number; lng: number }[] = [
   { label: "Bengaluru", lat: 12.9716, lng: 77.5946 },
@@ -57,17 +52,59 @@ export function WorldMapPins({
     pins.length > 0 ? pins[0] : null
   );
 
+  const { projection, countryPaths, graticulePath, spherePath } = useMemo(() => {
+    const topo = countriesAtlas as unknown as Topology;
+    const countriesGeo = feature(
+      topo,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (topo.objects as any).countries
+    );
+    const proj = geoNaturalEarth1().fitExtent(
+      [
+        [16, 16],
+        [WIDTH - 16, HEIGHT - 16],
+      ],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      countriesGeo as any
+    );
+    const pathGen = geoPath(proj);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const features = ((countriesGeo as any).features || []) as any[];
+    return {
+      projection: proj,
+      countryPaths: features.map((f, idx) => ({
+        key: String(f.id ?? idx),
+        d: pathGen(f) || "",
+      })),
+      graticulePath: pathGen(geoGraticule10()) || "",
+      spherePath: pathGen({ type: "Sphere" }) || "",
+    };
+  }, []);
+
   const handleSvgClick = (e: MouseEvent<SVGSVGElement>) => {
-    if (mode !== "picker" || !onPick) return;
+    if (mode !== "picker" || !onPick || !projection.invert) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const xNorm = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    const yNorm = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-    const { lat, lng } = unproject(xNorm, yNorm);
-    onPick(lat, lng);
+    const x = ((e.clientX - rect.left) / rect.width) * WIDTH;
+    const y = ((e.clientY - rect.top) / rect.height) * HEIGHT;
+    const coords = projection.invert([x, y]);
+    if (!coords) return;
+    const [lng, lat] = coords;
+    if (
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      lat >= -90 &&
+      lat <= 90 &&
+      lng >= -180 &&
+      lng <= 180
+    ) {
+      onPick(Number(lat.toFixed(4)), Number(lng.toFixed(4)));
+    }
   };
 
   const pickedPt =
-    pickedLat != null && pickedLng != null ? project(pickedLat, pickedLng) : null;
+    pickedLat != null && pickedLng != null
+      ? projection([pickedLng, pickedLat])
+      : null;
 
   return (
     <div className="overflow-hidden rounded-3xl bg-[#18181B] p-5 text-white sm:p-6">
@@ -89,58 +126,41 @@ export function WorldMapPins({
         )}
       </div>
 
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0F0F12]">
+      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0B0B0E]">
         <svg
-          viewBox="0 0 1000 500"
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           onClick={handleSvgClick}
           className={`h-auto w-full select-none ${mode === "picker" ? "cursor-crosshair" : ""}`}
         >
-          {/* Lat/Lng subtle grid */}
-          {[125, 250, 375].map((y) => (
-            <line
-              key={`h-${y}`}
-              x1={0}
-              y1={y}
-              x2={1000}
-              y2={y}
-              stroke="#27272A"
-              strokeWidth={0.75}
-              strokeDasharray="4 4"
+          {spherePath && (
+            <path d={spherePath} fill="#111115" stroke="#27272A" strokeWidth={1} />
+          )}
+          {graticulePath && (
+            <path
+              d={graticulePath}
+              fill="none"
+              stroke="#1F1F26"
+              strokeWidth={0.6}
             />
-          ))}
-          {[250, 500, 750].map((x) => (
-            <line
-              key={`v-${x}`}
-              x1={x}
-              y1={0}
-              x2={x}
-              y2={500}
-              stroke="#27272A"
-              strokeWidth={0.75}
-              strokeDasharray="4 4"
-            />
-          ))}
+          )}
 
-          {/* Simplified equirectangular continent silhouettes */}
-          <g fill="#27272A" stroke="#3F3F46" strokeWidth={0.8}>
-            {/* North America */}
-            <path d="M 85 75 L 255 60 L 315 110 L 290 175 L 235 205 L 210 245 L 185 225 L 145 185 L 95 140 Z" />
-            {/* South America */}
-            <path d="M 245 255 L 325 270 L 365 325 L 330 420 L 285 455 L 265 390 L 245 315 Z" />
-            {/* Europe */}
-            <path d="M 465 75 L 575 65 L 595 120 L 555 155 L 485 155 L 460 120 Z" />
-            {/* Africa */}
-            <path d="M 470 170 L 565 170 L 605 235 L 580 345 L 535 395 L 495 340 L 455 245 Z" />
-            {/* Asia */}
-            <path d="M 580 65 L 860 70 L 900 135 L 845 205 L 775 245 L 710 250 L 660 215 L 605 170 L 575 125 Z" />
-            {/* Australia */}
-            <path d="M 785 320 L 890 325 L 905 395 L 835 415 L 775 380 Z" />
+          <g>
+            {countryPaths.map((c) => (
+              <path
+                key={c.key}
+                d={c.d}
+                fill="#27272A"
+                stroke="#3F3F46"
+                strokeWidth={0.5}
+              />
+            ))}
           </g>
 
-          {/* Display Pins */}
           {mode === "display" &&
             pins.map((p) => {
-              const { x, y } = project(p.latitude, p.longitude);
+              const pt = projection([p.longitude, p.latitude]);
+              if (!pt) return null;
+              const [x, y] = pt;
               const isActive = activePin?.id === p.id;
               return (
                 <g
@@ -154,7 +174,7 @@ export function WorldMapPins({
                     cy={y}
                     r={isActive ? 14 : 9}
                     fill="#D4F65A"
-                    fillOpacity={0.22}
+                    fillOpacity={0.25}
                   />
                   <circle
                     cx={x}
@@ -168,19 +188,18 @@ export function WorldMapPins({
               );
             })}
 
-          {/* Picker Pin */}
           {mode === "picker" && pickedPt && (
             <g>
               <circle
-                cx={pickedPt.x}
-                cy={pickedPt.y}
+                cx={pickedPt[0]}
+                cy={pickedPt[1]}
                 r={14}
                 fill="#D4F65A"
-                fillOpacity={0.25}
+                fillOpacity={0.28}
               />
               <circle
-                cx={pickedPt.x}
-                cy={pickedPt.y}
+                cx={pickedPt[0]}
+                cy={pickedPt[1]}
                 r={6}
                 fill="#D4F65A"
                 stroke="#18181B"
