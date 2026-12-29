@@ -31,7 +31,14 @@ interface SettlementOut {
   total_fee_paise: number;
   net_payout_paise: number;
   currency: string;
-  status: "SCHEDULED" | "PROCESSING" | "SETTLED" | "FAILED" | "CANCELLED";
+  status:
+    | "SCHEDULED"
+    | "PENDING_APPROVAL"
+    | "PROCESSING"
+    | "SETTLED"
+    | "REJECTED"
+    | "FAILED"
+    | "CANCELLED";
   eligible_at: string;
   payout_reference?: string | null;
   error?: string | null;
@@ -54,7 +61,7 @@ export default function SettlementsPage() {
   const [summary, setSummary] = useState<SettlementSummary | null>(null);
   const [rows, setRows] = useState<SettlementOut[]>([]);
   const [statusFilter, setStatusFilter] = useState<
-    "ALL" | "SCHEDULED" | "SETTLED" | "CANCELLED"
+    "ALL" | "SCHEDULED" | "PENDING_APPROVAL" | "SETTLED" | "REJECTED" | "CANCELLED"
   >("ALL");
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -324,22 +331,29 @@ export default function SettlementsPage() {
             Settlements Ledger ({rows.length})
           </h2>
           <div className="flex flex-wrap gap-1.5">
-            {(["ALL", "SCHEDULED", "SETTLED", "CANCELLED"] as const).map(
-              (f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setStatusFilter(f)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                    statusFilter === f
-                      ? "bg-[#18181B] text-white"
-                      : "bg-[#F3F4F6] text-[#6B7280] hover:text-[#18181B]"
-                  }`}
-                >
-                  {f}
-                </button>
-              )
-            )}
+            {(
+              [
+                "ALL",
+                "SCHEDULED",
+                "PENDING_APPROVAL",
+                "SETTLED",
+                "REJECTED",
+                "CANCELLED",
+              ] as const
+            ).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setStatusFilter(f)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                  statusFilter === f
+                    ? "bg-[#18181B] text-white"
+                    : "bg-[#F3F4F6] text-[#6B7280] hover:text-[#18181B]"
+                }`}
+              >
+                {f === "PENDING_APPROVAL" ? "AWAITING APPROVAL" : f}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -390,13 +404,16 @@ export default function SettlementsPage() {
                         tone={
                           s.status === "SETTLED"
                             ? "lime"
-                            : s.status === "SCHEDULED"
+                            : s.status === "SCHEDULED" ||
+                                s.status === "PENDING_APPROVAL"
                               ? "lavender"
                               : "charcoal"
                         }
                         className="px-2.5 py-0.5 text-[10px]"
                       >
-                        {s.status}
+                        {s.status === "PENDING_APPROVAL"
+                          ? "AWAITING HUMAN APPROVAL"
+                          : s.status}
                       </StatusPill>
                     </td>
                     <td className="py-3.5 font-mono text-[11px] text-[#6B7280]">

@@ -29,12 +29,23 @@ const CATEGORIES = [
   "Business",
 ];
 
+interface SavedVenue {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  total_capacity: number;
+  notes?: string;
+}
+
 function NewEventContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialGroupId = searchParams.get("group_id") || "";
 
   const [groups, setGroups] = useState<GroupOut[]>([]);
+  const [savedVenues, setSavedVenues] = useState<SavedVenue[]>([]);
+  const [selectedVenueId, setSelectedVenueId] = useState("");
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -95,7 +106,22 @@ function NewEventContent() {
         )
       )
       .catch(() => setGroups([]));
+    v1Fetch<SavedVenue[]>("/venues")
+      .then(setSavedVenues)
+      .catch(() => setSavedVenues([]));
   }, []);
+
+  const handleSelectSavedVenue = (id: string) => {
+    setSelectedVenueId(id);
+    const v = savedVenues.find((item) => item.id === id);
+    if (!v) return;
+    setVenueName(v.name || "");
+    setAddress(v.address || "");
+    setCity(v.city || "");
+    if (!capacityRaw.trim() && v.total_capacity) {
+      setCapacityRaw(String(v.total_capacity));
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -461,7 +487,40 @@ function NewEventContent() {
             </div>
 
             {(format === "IN_PERSON" || format === "HYBRID") && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold text-[#18181B]">
+                      Pick from Saved Venues
+                    </label>
+                    <Link
+                      href="/dashboard/venues"
+                      className="text-[11px] font-semibold text-[#18181B] underline"
+                    >
+                      Manage Venues
+                    </Link>
+                  </div>
+                  <select
+                    value={selectedVenueId}
+                    onChange={(e) => handleSelectSavedVenue(e.target.value)}
+                    className="mt-2 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#18181B] outline-none focus:border-[#18181B]"
+                  >
+                    <option value="">
+                      {savedVenues.length > 0
+                        ? "— Select a saved venue or enter manually below —"
+                        : "No saved venues yet — enter details below"}
+                    </option>
+                    {savedVenues.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name}
+                        {v.city ? ` · ${v.city}` : ""}
+                        {v.total_capacity ? ` (Cap ${v.total_capacity})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-[#18181B]">
                     Venue Name
@@ -520,6 +579,7 @@ function NewEventContent() {
                     placeholder="India"
                     className={inputClass}
                   />
+                </div>
                 </div>
               </div>
             )}

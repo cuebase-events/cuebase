@@ -44,16 +44,22 @@ export default function NetworkDashboardPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [oList, gList, netEnt] = await Promise.all([
+      const [oList, gList, netEnt, subs] = await Promise.all([
         v1Fetch<OrganizationOut[]>("/organizations/me"),
         v1Fetch<GroupOut[]>("/groups/me"),
         v1Fetch<{ enabled: boolean }>(
-          "/entitlements/resolve?key=network_operations"
+          "/entitlements/check?key=network_operations"
         ).catch(() => ({ enabled: false })),
+        v1Fetch<{ plan_code: string; status: string }[]>("/subscriptions/me").catch(
+          () => []
+        ),
       ]);
       setOrgs(oList);
       setMyGroups(gList);
-      setHasNetworkPlan(Boolean(netEnt?.enabled));
+      const hasActiveNetworkSub = subs.some(
+        (s) => s.status === "ACTIVE" && s.plan_code === "NETWORK"
+      );
+      setHasNetworkPlan(Boolean(netEnt?.enabled) || hasActiveNetworkSub);
       if (oList.length > 0 && !selectedOrgId) {
         setSelectedOrgId(oList[0].id);
       }
