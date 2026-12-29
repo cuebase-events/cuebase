@@ -31,11 +31,19 @@ import {
   StatusPill,
 } from "@/components/ui/BentoPrimitives";
 
+interface DiscussionReply {
+  id: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+}
+
 interface GroupPost {
   id: string;
   title: string;
   body: string;
   author_name: string;
+  replies?: DiscussionReply[];
   created_at: string;
 }
 
@@ -67,6 +75,8 @@ function GroupDetailContent() {
   const [discTitle, setDiscTitle] = useState("");
   const [discBody, setDiscBody] = useState("");
   const [postingDisc, setPostingDisc] = useState(false);
+  const [replyBodies, setReplyBodies] = useState<Record<string, string>>({});
+  const [postingReplyId, setPostingReplyId] = useState<string | null>(null);
 
   const loadGroup = useCallback(async () => {
     if (!slug) return;
@@ -167,6 +177,25 @@ function GroupDetailContent() {
       setError(e instanceof Error ? e.message : "Could not post discussion.");
     } finally {
       setPostingDisc(false);
+    }
+  };
+
+  const handlePostReply = async (discussionId: string) => {
+    if (!group) return;
+    const text = (replyBodies[discussionId] || "").trim();
+    if (!text) return;
+    setPostingReplyId(discussionId);
+    try {
+      await v1Fetch(`/groups/${group.id}/discussions/${discussionId}/replies`, {
+        method: "POST",
+        body: JSON.stringify({ body: text }),
+      });
+      setReplyBodies((prev) => ({ ...prev, [discussionId]: "" }));
+      await loadGroup();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Could not post reply.");
+    } finally {
+      setPostingReplyId(null);
     }
   };
 
@@ -547,6 +576,48 @@ function GroupDetailContent() {
                         {d.author_name || "Member"} ·{" "}
                         {new Date(d.created_at).toLocaleDateString("en-IN")}
                       </p>
+
+                      {d.replies && d.replies.length > 0 && (
+                        <div className="mt-3 space-y-2 border-t border-[#E5E7EB] pt-3">
+                          {d.replies.map((r) => (
+                            <div
+                              key={r.id}
+                              className="rounded-xl bg-white px-3 py-2 text-xs"
+                            >
+                              <p className="text-[#18181B]">{r.body}</p>
+                              <p className="mt-1 text-[10px] text-[#71717A]">
+                                {r.author_name || "Member"} ·{" "}
+                                {new Date(r.created_at).toLocaleDateString("en-IN")}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {isActiveMember && (
+                        <div className="mt-3 flex gap-2">
+                          <input
+                            type="text"
+                            value={replyBodies[d.id] || ""}
+                            onChange={(e) =>
+                              setReplyBodies((prev) => ({
+                                ...prev,
+                                [d.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="Write a reply..."
+                            className="h-8 flex-1 rounded-full border border-[#E5E7EB] bg-white px-3.5 text-xs text-[#18181B] outline-none focus:border-[#18181B]"
+                          />
+                          <button
+                            type="button"
+                            disabled={postingReplyId === d.id}
+                            onClick={() => handlePostReply(d.id)}
+                            className="inline-flex h-8 items-center rounded-full bg-[#18181B] px-3.5 text-[11px] font-semibold text-white disabled:opacity-50"
+                          >
+                            {postingReplyId === d.id ? "..." : "Reply"}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
