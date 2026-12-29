@@ -633,6 +633,7 @@ export interface RegistrationQuestion {
     | "MULTIPLE_CHOICE"
     | "CHECKBOX";
   required: boolean;
+  locked?: boolean;
   options: string[];
 }
 

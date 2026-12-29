@@ -71,6 +71,13 @@ function EventDetailContent() {
       setTickets(tix);
       if (tix.length > 0) setSelectedTicketId(tix[0].id);
       setQuestions(qs);
+      if (user) {
+        setAnswers((prev) => ({
+          default_name: prev.default_name || user.displayName || "",
+          default_email: prev.default_email || user.email || "",
+          ...prev,
+        }));
+      }
       if (data.occurrences_count > 0) {
         const occs = await v1Fetch<EventOccurrenceOut[]>(
           `/events/${data.id}/occurrences`,
@@ -579,17 +586,77 @@ function EventDetailContent() {
                           <label className="block text-xs font-medium text-zinc-300">
                             {q.label} {q.required ? "*" : ""}
                           </label>
-                          <input
-                            type="text"
-                            value={answers[q.id] || ""}
-                            onChange={(e) =>
-                              setAnswers((prev) => ({
-                                ...prev,
-                                [q.id]: e.target.value,
-                              }))
-                            }
-                            className="mt-1.5 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white focus:border-[#D4F65B] focus:outline-none"
-                          />
+                          {q.question_type === "LONG_TEXT" ? (
+                            <textarea
+                              rows={2}
+                              value={answers[q.id] || ""}
+                              onChange={(e) =>
+                                setAnswers((prev) => ({
+                                  ...prev,
+                                  [q.id]: e.target.value,
+                                }))
+                              }
+                              className="mt-1.5 w-full rounded-xl border border-white/15 bg-white/5 p-3 text-xs text-white focus:border-[#D4F65B] focus:outline-none"
+                            />
+                          ) : q.question_type === "SINGLE_CHOICE" && q.options.length > 0 ? (
+                            <select
+                              value={answers[q.id] || ""}
+                              onChange={(e) =>
+                                setAnswers((prev) => ({
+                                  ...prev,
+                                  [q.id]: e.target.value,
+                                }))
+                              }
+                              className="mt-1.5 h-10 w-full rounded-xl border border-white/15 bg-[#18181B] px-3 text-xs text-white focus:border-[#D4F65B] focus:outline-none"
+                            >
+                              <option value="">Select an option...</option>
+                              {q.options.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          ) : q.question_type === "CHECKBOX" ? (
+                            <label className="mt-1.5 flex items-center gap-2 text-xs text-zinc-200">
+                              <input
+                                type="checkbox"
+                                checked={answers[q.id] === "yes"}
+                                onChange={(e) =>
+                                  setAnswers((prev) => ({
+                                    ...prev,
+                                    [q.id]: e.target.checked ? "yes" : "",
+                                  }))
+                                }
+                                className="h-4 w-4 accent-[#D4F65B]"
+                              />
+                              <span>Yes</span>
+                            </label>
+                          ) : (
+                            <input
+                              type={
+                                q.question_type === "EMAIL"
+                                  ? "email"
+                                  : q.question_type === "NUMBER"
+                                    ? "number"
+                                    : q.question_type === "URL"
+                                      ? "url"
+                                      : q.id === "default_phone"
+                                        ? "tel"
+                                        : "text"
+                              }
+                              placeholder={
+                                q.id === "default_phone" ? "+91 98765 43210" : undefined
+                              }
+                              value={answers[q.id] || ""}
+                              onChange={(e) =>
+                                setAnswers((prev) => ({
+                                  ...prev,
+                                  [q.id]: e.target.value,
+                                }))
+                              }
+                              className="mt-1.5 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white focus:border-[#D4F65B] focus:outline-none"
+                            />
+                          )}
                         </div>
                       ))}
                     </div>
