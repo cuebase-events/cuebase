@@ -697,7 +697,7 @@ export interface GroupMemberOut {
   username: string;
   full_name: string;
   email?: string | null;
-  role: "OWNER" | "ORGANIZER" | "VOLUNTEER" | "MEMBER";
+  role: "OWNER" | "LEADER" | "MANAGER" | "ORGANIZER" | "VOLUNTEER" | "MEMBER";
   event_permissions?: string[];
   status: "PENDING" | "ACTIVE" | "REJECTED" | "BANNED" | "LEFT";
   answers: string[];
@@ -724,7 +724,7 @@ export interface GroupOut {
   status: string;
   members_count: number;
   organizers: GroupMemberOut[];
-  my_role?: "OWNER" | "ORGANIZER" | "MEMBER" | null;
+  my_role?: "OWNER" | "LEADER" | "MANAGER" | "ORGANIZER" | "VOLUNTEER" | "MEMBER" | null;
   my_membership_status?: "PENDING" | "ACTIVE" | "REJECTED" | "BANNED" | "LEFT" | null;
   created_at: string;
 }
